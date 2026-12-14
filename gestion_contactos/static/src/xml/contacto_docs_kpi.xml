@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="gestion_contactos.ContactoDocsKpi">
+        <div class="gc_kpi_container">
+            <div class="row g-2">
+                <!-- Tarjeta 1: Vigentes -->
+                <div class="col-6 col-md-3">
+                    <div class="gc_kpi_card gc_kpi_valid"
+                         t-att-class="{ 'is_active': this.state.activeFilter === 'vigente' }"
+                         t-on-click="() => this.onCardClick('vigente')"
+                         title="Haz clic para ver los documentos vigentes">
+                        <div class="gc_kpi_top">
+                            <span class="gc_kpi_label">Vigentes</span>
+                            <i class="fa fa-check-circle gc_kpi_icon text-success"/>
+                        </div>
+                        <div class="gc_kpi_number text-success">
+                            <t t-out="this.validCount"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjeta 2: Por Vencer -->
+                <div class="col-6 col-md-3">
+                    <div class="gc_kpi_card gc_kpi_expiring"
+                         t-att-class="{ 'is_active': this.state.activeFilter === 'por_vencer' }"
+                         t-on-click="() => this.onCardClick('por_vencer')"
+                         title="Haz clic para ver los documentos próximos a vencer">
+                        <div class="gc_kpi_top">
+                            <span class="gc_kpi_label">Por Vencer</span>
+                            <i class="fa fa-clock-o gc_kpi_icon text-warning"/>
+                        </div>
+                        <div class="gc_kpi_number text-warning">
+                            <t t-out="this.expiringCount"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjeta 3: Vencidos -->
+                <div class="col-6 col-md-3">
+                    <div class="gc_kpi_card gc_kpi_expired"
+                         t-att-class="{ 'is_active': this.state.activeFilter === 'vencido' }"
+                         t-on-click="() => this.onCardClick('vencido')"
+                         title="Haz clic para ver los documentos vencidos">
+                        <div class="gc_kpi_top">
+                            <span class="gc_kpi_label">Vencidos</span>
+                            <i class="fa fa-exclamation-triangle gc_kpi_icon text-danger"/>
+                        </div>
+                        <div class="gc_kpi_number text-danger">
+                            <t t-out="this.expiredCount"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjeta 4: Próximo Vencimiento -->
+                <div class="col-6 col-md-3">
+                    <div class="gc_kpi_card gc_kpi_nearest"
+                         t-att-class="{ 'is_active': this.state.activeFilter === 'proximo' }"
+                         t-on-click="() => this.onCardClick('proximo')"
+                         title="Haz clic para ir al documento más próximo a vencer">
+                        <div class="gc_kpi_top">
+                            <span class="gc_kpi_label">Próximo Vencimiento</span>
+                            <i class="fa fa-calendar gc_kpi_icon text-primary"/>
+                        </div>
+                        <div class="gc_kpi_date">
+                            <t t-out="this.nearestDateFormatted"/>
+                        </div>
+                        <div class="gc_kpi_sub text-truncate" t-att-title="this.nearestLabel">
+                            <t t-out="this.nearestLabel"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de cumplimiento + aviso de filtro activo -->
+            <div class="gc_kpi_footer mt-2">
+                <div class="gc_kpi_progress_wrap" t-if="this.totalCount">
+                    <div class="gc_kpi_progress_text">
+                        <span>Cumplimiento documental: </span>
+                        <strong><t t-out="this.validCount"/> de <t t-out="this.totalCount"/> vigentes (<t t-out="this.compliancePercent"/>%)</strong>
+                    </div>
+                    <div class="progress gc_kpi_progress">
+                        <div class="progress-bar"
+                             role="progressbar"
+                             t-att-class="this.progressBarClass"
+                             t-att-style="'width: ' + this.compliancePercent + '%'"/>
+                    </div>
+                </div>
+
+                <div class="gc_kpi_filter_chip" t-if="this.state.activeFilter">
+                    <span>Filtrando tabla por: <strong><t t-out="this.activeFilterTitle"/></strong></span>
+                    <button type="button"
+                            class="btn btn-link btn-sm p-0 ms-2 gc_clear_btn"
+                            t-on-click="() => this.clearFilter()">
+                        Ver todos
+                    </button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Envuelve la vista Kanban nativa sin XPaths frágiles (ideal para futuras actualizaciones) -->
+    <t t-name="gestion_vencimientos.VencimientosPanelKanbanRenderer">
+        <div class="gv_panel_shell">
+            <VencimientosDonutPanel list="this.props.list"/>
+            <t t-call="web.KanbanRenderer"/>
+        </div>
+    </t>
+
+    <!-- Panel Gráfico: Encabezado (Vehículos / Contactos) + Dona SVG + Barras + Drawer Acordeón -->
+    <t t-name="gestion_vencimientos.VencimientosDonutPanel">
+        <div class="gv_donut_hero">
+            <!-- Encabezado compacto: Vehículos / Contactos + Exportar PDF -->
+            <div class="gv_hero_top">
+                <div class="gv_hero_title_wrap">
+                    <h3 class="gv_hero_title">
+                        <i class="fa fa-pie-chart me-2"/>
+                        <span>Panel Gráfico de Vencimientos</span>
+                    </h3>
+                    <span class="gv_hero_pill" t-if="this.state.today">
+                        Corte: <t t-out="this.state.today"/>
+                    </span>
+                    <span class="gv_hero_pill text-success">
+                        <i class="fa fa-check-circle me-1"/>Solo Activos
+                    </span>
+                </div>
+
+                <div class="gv_scope_switch">
+                    <button type="button"
+                            class="gv_scope_btn"
+                            t-att-class="{ 'is_active': this.activeScope === 'vehiculo' }"
+                            t-on-click="() => this.setScopeFilter('vehiculo')">
+                        <i class="fa fa-car me-1"/>Vehículos
+                    </button>
+                    <button type="button"
+                            class="gv_scope_btn"
+                            t-att-class="{ 'is_active': this.activeScope === 'contacto' }"
+                            t-on-click="() => this.setScopeFilter('contacto')">
+                        <i class="fa fa-id-card-o me-1"/>Contactos
+                    </button>
+                </div>
+
+                <div class="gv_hero_actions">
+                    <button type="button"
+                            class="btn btn-sm btn-danger"
+                            t-att-disabled="this.state.printingPdf"
+                            t-on-click="() => this.onExportPdf(false)">
+                        <i t-att-class="this.state.printingPdf ? 'fa fa-spinner fa-spin me-1' : 'fa fa-file-pdf-o me-1'"/>
+                        <t t-if="this.state.printingPdf">Generando PDF...</t>
+                        <t t-else="">Exportar PDF Ejecutivo</t>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cuerpo Gráfico: Dona SVG interactiva a la izquierda + Barras clicables a la derecha -->
+            <div class="gv_hero_body">
+                <!-- 1. DONA DE SEMÁFORO EN SVG PURO -->
+                <div class="gv_donut_box">
+                    <svg class="gv_donut_svg" viewBox="0 0 42 42" role="img" aria-label="Dona de Semáforo">
+                        <circle cx="21" cy="21" r="15.915494309189533"
+                                fill="transparent"
+                                stroke="#e2e8f0"
+                                stroke-width="5.2"/>
+
+                        <t t-foreach="this.donutSegments" t-as="seg" t-key="seg.key">
+                            <circle t-if="seg.count &gt; 0"
+                                    class="gv_donut_arc"
+                                    t-att-class="{ 'is_hovered': this.state.hoveredKey === seg.key }"
+                                    cx="21" cy="21" r="15.915494309189533"
+                                    fill="transparent"
+                                    t-att-stroke="seg.color"
+                                    stroke-width="5.2"
+                                    t-att-stroke-dasharray="seg.dashArray"
+                                    t-att-stroke-dashoffset="seg.dashOffset"
+                                    t-on-mouseenter="() => this.onSliceHover(seg.key)"
+                                    t-on-mouseleave="() => this.onSliceHover(null)"
+                                    t-on-click="() => this.openDrawer(seg.key)">
+                                <title><t t-out="seg.label"/>: <t t-out="seg.count"/> (<t t-out="seg.pctDisplay"/>%) — Haz clic para ver detalle</title>
+                            </circle>
+                        </t>
+
+                        <text x="21" y="19.8" text-anchor="middle" class="gv_donut_pct">
+                            <t t-out="this.state.healthPct"/>%
+                        </text>
+                        <text x="21" y="24.2" text-anchor="middle" class="gv_donut_sub">
+                            Vigentes
+                        </text>
+                        <text x="21" y="27.5" text-anchor="middle" class="gv_donut_total">
+                            <t t-out="this.state.total"/> docs
+                        </text>
+                    </svg>
+                    <div class="gv_donut_hint">
+                        Haz clic en cualquier color para ver el detalle lateral
+                    </div>
+                </div>
+
+                <!-- 2. BARRAS INTERACTIVAS DEL SEMÁFORO -->
+                <div class="gv_sem_bars_grid">
+                    <t t-foreach="this.donutSegments" t-as="seg" t-key="seg.key">
+                        <div class="gv_sem_row_card"
+                             t-att-class="{ 'is_hovered': this.state.hoveredKey === seg.key }"
+                             t-att-style="'border-left-color: ' + seg.color + ';'"
+                             t-on-mouseenter="() => this.onSliceHover(seg.key)"
+                             t-on-mouseleave="() => this.onSliceHover(null)"
+                             t-on-click="() => this.openDrawer(seg.key)">
+                            <div class="gv_sem_row_top">
+                                <div class="gv_sem_row_title">
+                                    <span class="gv_sem_dot" t-att-style="'background-color: ' + seg.color + ';'"/>
+                                    <strong><t t-out="seg.label"/></strong>
+                                    <span class="gv_sem_range"><t t-out="seg.subtitle"/></span>
+                                </div>
+                                <div class="gv_sem_row_nums">
+                                    <span class="gv_sem_count" t-att-style="'color: ' + seg.color + ';'">
+                                        <t t-out="seg.count"/>
+                                    </span>
+                                    <span class="gv_sem_pct">(<t t-out="seg.pctDisplay"/>%)</span>
+                                </div>
+                            </div>
+                            <div class="gv_sem_progress_track">
+                                <div class="gv_sem_progress_fill"
+                                     t-att-style="'width: ' + seg.pctDisplay + '%; background-color: ' + seg.color + ';'"/>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- 3. PANEL DESLIZANTE A LA DERECHA (TARJETA COMPACTA + ACORDEÓN EN X DOCS) -->
+            <div class="gv_drawer_backdrop"
+                 t-if="this.state.drawerOpen"
+                 t-on-click="() => this.closeDrawer()">
+                <div class="gv_drawer_panel" t-on-click="(ev) => ev.stopPropagation()">
+                    <div class="gv_drawer_header"
+                         t-att-style="'border-top: 4px solid ' + this.activeDrawerMeta.color + ';'">
+                        <div>
+                            <div class="gv_drawer_title_row">
+                                <span class="gv_sem_dot"
+                                      t-att-style="'background-color: ' + this.activeDrawerMeta.color + ';'"/>
+                                <h4 class="gv_drawer_title">
+                                    <t t-out="this.activeDrawerMeta.label"/>
+                                </h4>
+                                <span class="gv_drawer_badge"
+                                      t-att-style="'background-color: ' + this.activeDrawerMeta.softBg + '; color: ' + this.activeDrawerMeta.color + ';'">
+                                    <t t-out="this.drawerCards.length"/>
+                                    <t t-if="this.drawerCards.length === 1"> ficha</t>
+                                    <t t-else=""> fichas</t>
+                                </span>
+                            </div>
+                            <div class="text-muted small">
+                                Toca <strong>X docs</strong> para desplegar la lista o la tarjeta para abrir la ficha filtrada.
+                            </div>
+                        </div>
+                        <button type="button"
+                                class="btn-close"
+                                aria-label="Cerrar"
+                                t-on-click="() => this.closeDrawer()"/>
+                    </div>
+
+                    <div class="gv_drawer_tools">
+                        <input type="text"
+                               class="form-control form-control-sm"
+                               placeholder="Filtrar placa, contacto, documento o proyecto..."
+                               t-att-value="this.state.drawerSearch"
+                               t-on-input="(ev) => this.onDrawerSearchInput(ev)"/>
+                        <button type="button"
+                                class="btn btn-sm btn-danger text-nowrap"
+                                t-att-disabled="this.state.printingPdf"
+                                t-on-click="() => this.onExportPdf(true)">
+                            <i class="fa fa-file-pdf-o me-1"/>PDF
+                        </button>
+                    </div>
+
+                    <div class="gv_drawer_list">
+                        <div class="gv_drawer_empty" t-if="!this.drawerCards.length">
+                            <i class="fa fa-check-circle fa-2x mb-2 text-muted"/>
+                            <div>No hay registros en este nivel de semáforo.</div>
+                        </div>
+
+                        <t t-foreach="this.drawerCards" t-as="card" t-key="card.key">
+                            <div class="gv_drawer_item gv_drawer_item_clickable"
+                                 t-att-class="{ 'is_docs_open': this.isDrawerCardExpanded(card.key) }"
+                                 t-att-style="'border-left: 4px solid ' + this.activeDrawerMeta.color + ';'"
+                                 title="Haz clic en la tarjeta para abrir la ficha filtrada"
+                                 t-on-click="() => this.openSourceRecord(card)">
+                                <div class="gv_drawer_item_top">
+                                    <div class="text-truncate">
+                                        <span class="gv_drawer_subject"><t t-out="card.subject_name"/></span>
+                                        <div class="gv_drawer_item_meta mt-1">
+                                            <span t-if="card.project">
+                                                <i class="fa fa-briefcase me-1"/><t t-out="card.project"/>
+                                            </span>
+                                            <span t-if="card.supervisor">
+                                                <i class="fa fa-user me-1"/><t t-out="card.supervisor"/>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <button type="button"
+                                            class="gv_kcard_docs_btn"
+                                            t-att-style="'background-color: ' + this.activeDrawerMeta.softBg + '; color: ' + this.activeDrawerMeta.color + ';'"
+                                            title="Ver u ocultar los documentos"
+                                            t-on-click.stop="() => this.toggleDrawerCard(card.key)">
+                                        <span>
+                                            <t t-out="card.docs.length"/>
+                                            <t t-if="card.docs.length === 1"> doc</t>
+                                            <t t-else=""> docs</t>
+                                        </span>
+                                        <i class="fa fa-chevron-down gv_docs_chevron ms-1"/>
+                                    </button>
+                                </div>
+
+                                <!-- Acordeón interno: solo se muestra al hacer clic en X docs -->
+                                <div class="gv_drawer_doc_list" t-if="this.isDrawerCardExpanded(card.key)">
+                                    <t t-foreach="card.docs" t-as="doc" t-key="doc.id">
+                                        <div class="gv_drawer_doc_row">
+                                            <strong class="gv_drawer_doc_name"><t t-out="doc.doc_name"/></strong>
+                                            <span class="gv_drawer_date_chip">
+                                                <t t-out="doc.date_text"/> · <t t-out="doc.status_detail"/>
+                                            </span>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

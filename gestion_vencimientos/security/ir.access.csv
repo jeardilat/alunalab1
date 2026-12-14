@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_gestion_vencimientos_config_user,gestion.vencimientos.config.user,gestion.vencimientos.config,base.group_user,crud,
+access_gestion_vencimientos_item_user,gestion.vencimientos.item.user,gestion.vencimientos.item,base.group_user,r,
+access_gestion_vencimientos_card_user,gestion.vencimientos.card.user,gestion.vencimientos.card,base.group_user,r,

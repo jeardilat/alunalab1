@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. PANEL PRINCIPAL HÍBRIDO (TARJETA COMPACTA + ACORDEÓN + CLIC)     -->
+    <!-- =================================================================== -->
+
+    <!-- 1A. Vista principal: Kanban agrupado por Semáforo (sin Al Día) con Dona SVG arriba -->
+    <record id="view_vencimientos_panel_kanban" model="ir.ui.view">
+        <field name="name">gestion.vencimientos.card.panel.kanban</field>
+        <field name="model">gestion.vencimientos.card</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="semaphore"
+                    js_class="vencimientos_panel_kanban"
+                    create="0" delete="0" quick_create="0"
+                    records_draggable="0">
+                <field name="scope"/>
+                <field name="source_model"/>
+                <field name="source_res_id"/>
+                <field name="subject_name"/>
+                <field name="subject_subtitle"/>
+                <field name="doc_count"/>
+                <field name="docs_payload"/>
+                <field name="semaphore"/>
+                <field name="project_id"/>
+                <field name="supervisor_id"/>
+                <field name="partner_detail"/>
+                <templates>
+                    <t t-name="card">
+                        <div t-attf-class="gv_kcard gv_kcard_clickable gv_kcard_#{record.semaphore.raw_value or 'rojo'}"
+                             title="Haz clic en la tarjeta para abrir la ficha filtrada">
+                            <!-- Vista compacta: Placa o Nombre + píldora clicable X docs -->
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <div class="text-truncate">
+                                    <strong class="gv_kcard_title d-block text-truncate">
+                                        <field name="subject_name"/>
+                                    </strong>
+                                    <div class="gv_kcard_subline text-truncate">
+                                        <t t-if="record.project_id.raw_value">
+                                            <i class="fa fa-briefcase me-1"/>
+                                            <field name="project_id"/>
+                                        </t>
+                                        <t t-elif="record.subject_subtitle.raw_value">
+                                            <field name="subject_subtitle"/>
+                                        </t>
+                                    </div>
+                                </div>
+
+                                <button type="button"
+                                        data-gv-toggle-docs="1"
+                                        aria-expanded="false"
+                                        t-attf-class="gv_kcard_docs_btn gv_count_#{record.semaphore.raw_value or 'rojo'}"
+                                        title="Ver u ocultar el listado de documentos en alerta">
+                                    <span>
+                                        <field name="doc_count"/>
+                                        <t t-if="record.doc_count.raw_value === 1"> doc</t>
+                                        <t t-else=""> docs</t>
+                                    </span>
+                                    <i class="fa fa-chevron-down gv_docs_chevron ms-1"/>
+                                </button>
+                            </div>
+
+                            <!-- Acordeón interno: oculto por defecto, se despliega al dar clic en X docs -->
+                            <div class="gv_kcard_doc_list" t-if="record.docs_payload.raw_value">
+                                <t t-foreach="record.docs_payload.raw_value.split(';;')" t-as="doc_line" t-key="doc_line_index">
+                                    <t t-set="parts" t-value="doc_line.split('||')"/>
+                                    <div class="gv_kcard_doc_row">
+                                        <span class="gv_kcard_doc_name"><t t-out="parts[0]"/></span>
+                                        <span class="gv_kcard_doc_meta">
+                                            <span class="gv_kcard_doc_date"><t t-out="parts[1]"/></span>
+                                            <span class="gv_kcard_doc_detail"><t t-out="parts[2]"/></span>
+                                        </span>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- 1B. Vista Calendario Mensual (nativa XML - por fecha más próxima de alerta) -->
+    <record id="view_vencimientos_panel_calendar" model="ir.ui.view">
+        <field name="name">gestion.vencimientos.card.panel.calendar</field>
+        <field name="model">gestion.vencimientos.card</field>
+        <field name="arch" type="xml">
+            <calendar string="Calendario de Alertas"
+                      date_start="nearest_expiration_date"
+                      color="semaphore"
+                      mode="month"
+                      create="0" delete="0" quick_create="0">
+                <field name="subject_name"/>
+                <field name="doc_name"/>
+                <field name="doc_count"/>
+                <field name="project_id"/>
+                <field name="semaphore" filters="1"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- 1C. Vista Gráficos (nativa XML) -->
+    <record id="view_vencimientos_panel_graph" model="ir.ui.view">
+        <field name="name">gestion.vencimientos.card.panel.graph</field>
+        <field name="model">gestion.vencimientos.card</field>
+        <field name="arch" type="xml">
+            <graph string="Gráfico de Alertas" type="bar">
+                <field name="project_id"/>
+                <field name="semaphore" type="col"/>
+                <field name="doc_count" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- 1D. Vista Tabla Dinámica / Pivot (nativa XML) -->
+    <record id="view_vencimientos_panel_pivot" model="ir.ui.view">
+        <field name="name">gestion.vencimientos.card.panel.pivot</field>
+        <field name="model">gestion.vencimientos.card</field>
+        <field name="arch" type="xml">
+            <pivot string="Análisis de Alertas">
+                <field name="project_id" type="row"/>
+                <field name="subject_name" type="row"/>
+                <field name="semaphore" type="col"/>
+                <field name="doc_count" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- 1E. Vista Lista compacta opcional (nativa XML con <list> de Odoo 19) -->
+    <record id="view_vencimientos_panel_list" model="ir.ui.view">
+        <field name="name">gestion.vencimientos.card.panel.list</field>
+        <field name="model">gestion.vencimientos.card</field>
+        <field name="arch" type="xml">
+            <list string="Listado de Alertas por Placa / Contacto"
+                  create="0" delete="0" edit="0"
+                  decoration-danger="semaphore == 'rojo'"
+                  decoration-warning="semaphore == 'naranja'">
+                <field name="subject_name" string="PLACA / CONTACTO" class="fw-bold"/>
+                <field name="doc_count" string="ALERTAS"/>
+                <field name="doc_name" string="DOCUMENTOS EN ALERTA"/>
+                <field name="nearest_expiration_date" string="PRÓX. VENCIMIENTO"/>
+                <field name="semaphore" string="SEMÁFORO" widget="badge"
+                       decoration-danger="semaphore == 'rojo'"
+                       decoration-warning="semaphore == 'naranja'"
+                       decoration-primary="semaphore == 'morado'"
+                       decoration-success="semaphore == 'verde'"/>
+                <field name="project_id" optional="show"/>
+                <field name="supervisor_id" widget="many2one_avatar_user" optional="show"/>
+                <button name="action_open_source_record"
+                        string="Ir a Ficha"
+                        type="object"
+                        class="btn-link"
+                        icon="fa-external-link"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- 1F. Buscador nativo XML (sincronizado con los botones Vehículos / Contactos del Panel) -->
+    <record id="view_vencimientos_panel_search" model="ir.ui.view">
+        <field name="name">gestion.vencimientos.card.panel.search</field>
+        <field name="model">gestion.vencimientos.card</field>
+        <field name="arch" type="xml">
+            <search string="Buscar en Panel de Vencimientos">
+                <field name="subject_name" string="Placa o Contacto"/>
+                <field name="doc_name" string="Documento"/>
+                <field name="project_id"/>
+                <field name="supervisor_id"/>
+                <field name="partner_detail" string="Conductor / Placa"/>
+                <separator/>
+                <filter string="Vehículos" name="filter_vehiculos" domain="[('scope', '=', 'vehiculo')]"/>
+                <filter string="Contactos" name="filter_contactos" domain="[('scope', '=', 'contacto')]"/>
+                <separator/>
+                <filter string="Vencidos / Falta" name="filter_rojos" domain="[('semaphore', '=', 'rojo')]"/>
+                <filter string="Críticos" name="filter_naranjas" domain="[('semaphore', '=', 'naranja')]"/>
+                <group>
+                    <filter string="Semáforo" name="group_semaphore" context="{'group_by': 'semaphore'}"/>
+                    <filter string="Proyecto" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Supervisor" name="group_supervisor" context="{'group_by': 'supervisor_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Acción única del Panel Principal: Solo Activos, Solo Alertas en Kanban y arranca en Vehículos -->
+    <record id="action_vencimientos_panel_unificado" model="ir.actions.act_window">
+        <field name="name">Panel de Vencimientos</field>
+        <field name="res_model">gestion.vencimientos.card</field>
+        <field name="view_mode">kanban,calendar,graph,pivot,list</field>
+        <field name="view_id" ref="gestion_vencimientos.view_vencimientos_panel_kanban"/>
+        <field name="search_view_id" ref="gestion_vencimientos.view_vencimientos_panel_search"/>
+        <field name="domain">[('subject_state', '=', 'activo')]</field>
+        <field name="context">{'search_default_filter_vehiculos': 1}</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 2. TABLERO COMPLETO JS CONSERVADO (PARA COMPARAR)                   -->
+    <!-- =================================================================== -->
+    <record id="action_vencimientos_vehiculos_dashboard" model="ir.actions.client">
+        <field name="name">Vehículos (Tablero JS)</field>
+        <field name="tag">gestion_vencimientos.dashboard_action</field>
+        <field name="context">{'default_tab': 'vehicles'}</field>
+    </record>
+
+    <record id="action_vencimientos_contactos_dashboard" model="ir.actions.client">
+        <field name="name">Contactos (Tablero JS)</field>
+        <field name="tag">gestion_vencimientos.dashboard_action</field>
+        <field name="context">{'default_tab': 'contacts'}</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 3. CONFIGURACIÓN DEL SEMÁFORO                                       -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_vencimientos_config_list" model="ir.ui.view">
+        <field name="name">gestion.vencimientos.config.list</field>
+        <field name="model">gestion.vencimientos.config</field>
+        <field name="arch" type="xml">
+            <list string="Rangos del Semáforo" editable="bottom">
+                <field name="name"/>
+                <field name="days_orange"/>
+                <field name="days_purple"/>
+                <field name="days_green"/>
+                <field name="active"/>
+                <button name="action_refresh_colors_now"
+                        string="Actualizar Vigencias Ahora"
+                        type="object"
+                        class="btn-primary"
+                        icon="fa-refresh"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_vencimientos_config" model="ir.actions.act_window">
+        <field name="name">Rangos del Semáforo</field>
+        <field name="res_model">gestion.vencimientos.config</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 4. MENÚS DE LA APLICACIÓN VENCIMIENTOS                              -->
+    <!-- =================================================================== -->
+    <menuitem id="menu_gestion_vencimientos_root"
+              name="Vencimientos"
+              sequence="20"/>
+
+    <!-- UN SOLO PANEL PRINCIPAL -->
+    <menuitem id="menu_gestion_vencimientos_panel"
+              name="Panel de Control"
+              parent="menu_gestion_vencimientos_root"
+              action="action_vencimientos_panel_unificado"
+              sequence="10"/>
+
+    <!-- Submenú con el Tablero Completo JS conservado para comparar -->
+    <menuitem id="menu_gestion_vencimientos_js_group"
+              name="Tablero Completo JS"
+              parent="menu_gestion_vencimientos_root"
+              sequence="30"/>
+
+    <menuitem id="menu_gestion_vencimientos_vehiculos"
+              name="Matriz de Vehículos (JS)"
+              parent="menu_gestion_vencimientos_js_group"
+              action="action_vencimientos_vehiculos_dashboard"
+              sequence="10"/>
+
+    <menuitem id="menu_gestion_vencimientos_contactos"
+              name="Matriz de Contactos (JS)"
+              parent="menu_gestion_vencimientos_js_group"
+              action="action_vencimientos_contactos_dashboard"
+              sequence="20"/>
+
+    <!-- Configuración -->
+    <menuitem id="menu_gestion_vencimientos_config"
+              name="Configuración"
+              parent="menu_gestion_vencimientos_root"
+              sequence="100"/>
+
+    <menuitem id="menu_gestion_vencimientos_semaforo"
+              name="Rangos del Semáforo"
+              parent="menu_gestion_vencimientos_config"
+              action="action_gestion_vencimientos_config"
+              sequence="10"/>
+</odoo>

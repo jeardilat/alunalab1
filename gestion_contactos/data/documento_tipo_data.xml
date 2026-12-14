@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Catálogo inicial de 14 Documentos, Exámenes Médicos y Cursos con Vigencia -->
+        <record id="doc_type_licencia" model="gestion.contacto.documento.tipo">
+            <field name="sequence">10</field>
+            <field name="code">LIC</field>
+            <field name="name">Licencia de Conducción</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="False"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="False"/>
+        </record>
+
+        <record id="doc_type_ss" model="gestion.contacto.documento.tipo">
+            <field name="sequence">20</field>
+            <field name="code">SS</field>
+            <field name="name">Planilla Seguridad Social</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="True"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="True"/>
+        </record>
+
+        <record id="doc_type_exmed" model="gestion.contacto.documento.tipo">
+            <field name="sequence">30</field>
+            <field name="code">EXMED</field>
+            <field name="name">Examen Médico</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="True"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="True"/>
+        </record>
+
+        <record id="doc_type_ctp" model="gestion.contacto.documento.tipo">
+            <field name="sequence">40</field>
+            <field name="code">CTP</field>
+            <field name="name">Curso Teórico Práctico</field>
+            <field name="alert_days">20</field>
+            <field name="has_score" eval="True"/>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="False"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="False"/>
+        </record>
+
+        <record id="doc_type_cmd" model="gestion.contacto.documento.tipo">
+            <field name="sequence">50</field>
+            <field name="code">CMD</field>
+            <field name="name">Curso Manejo Defensivo</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="False"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="False"/>
+        </record>
+
+        <record id="doc_type_csv" model="gestion.contacto.documento.tipo">
+            <field name="sequence">60</field>
+            <field name="code">CSV</field>
+            <field name="name">Curso de Seguridad Vial</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="True"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="False"/>
+        </record>
+
+        <record id="doc_type_cpa" model="gestion.contacto.documento.tipo">
+            <field name="sequence">70</field>
+            <field name="code">CPA</field>
+            <field name="name">Curso de Primeros Auxilios</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="True"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="False"/>
+        </record>
+
+        <record id="doc_type_cpap" model="gestion.contacto.documento.tipo">
+            <field name="sequence">80</field>
+            <field name="code">CPAP</field>
+            <field name="name">Curso de Primeros Auxilios Psicológicos</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="True"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="False"/>
+        </record>
+
+        <record id="doc_type_cmp" model="gestion.contacto.documento.tipo">
+            <field name="sequence">90</field>
+            <field name="code">CMP</field>
+            <field name="name">Curso de Mercancías Peligrosas</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="False"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="False"/>
+        </record>
+
+        <record id="doc_type_exalt" model="gestion.contacto.documento.tipo">
+            <field name="sequence">100</field>
+            <field name="code">EXALT</field>
+            <field name="name">Examen de Alturas</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="False"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="False"/>
+        </record>
+
+        <record id="doc_type_ca" model="gestion.contacto.documento.tipo">
+            <field name="sequence">110</field>
+            <field name="code">CA</field>
+            <field name="name">Curso de Alturas</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="False"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="False"/>
+        </record>
+
+        <record id="doc_type_cpyev" model="gestion.contacto.documento.tipo">
+            <field name="sequence">120</field>
+            <field name="code">CPYEV</field>
+            <field name="name">Capacitación y Evaluación</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="True"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="True"/>
+        </record>
+
+        <record id="doc_type_cert" model="gestion.contacto.documento.tipo">
+            <field name="sequence">130</field>
+            <field name="code">CERT</field>
+            <field name="name">Certificados Judiciales / SIMIT</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="True"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="True"/>
+        </record>
+
+        <record id="doc_type_sgsst" model="gestion.contacto.documento.tipo">
+            <field name="sequence">140</field>
+            <field name="code">SGSST</field>
+            <field name="name">Inducción SGSST / Contratistas</field>
+            <field name="alert_days">20</field>
+            <field name="applies_conductor" eval="True"/>
+            <field name="applies_acompanante" eval="True"/>
+            <field name="applies_propietario" eval="False"/>
+            <field name="applies_administrativo" eval="True"/>
+        </record>
+    </data>
+</odoo>

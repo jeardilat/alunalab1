@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. VISTAS PRINCIPALES: GESTIÓN DE CONTACTOS (gestion.contacto)      -->
+    <!-- =================================================================== -->
+
+    <!-- Lista principal -->
+    <record id="view_gestion_contacto_list" model="ir.ui.view">
+        <field name="name">gestion.contacto.list</field>
+        <field name="model">gestion.contacto</field>
+        <field name="arch" type="xml">
+            <list string="Contactos Operativos">
+                <field name="name"/>
+                <field name="vat" optional="show"/>
+                <field name="role_type" widget="badge"
+                       decoration-info="role_type == 'conductor'"
+                       decoration-primary="role_type == 'propietario'"
+                       decoration-warning="role_type == 'propietario_conductor'"
+                       decoration-success="role_type == 'adulto_acompanante'"
+                       optional="show"/>
+                <field name="category_ids"
+                       widget="many2many_tags"
+                       options="{'color_field': 'color'}"
+                       optional="hide"/>
+                <field name="phone" optional="show"/>
+                <field name="license_plate" optional="show"/>
+                <field name="vehicle_project_id" optional="show"/>
+                <field name="nearest_expiration_date" optional="show"/>
+                <field name="nearest_expiration_label" optional="show"/>
+                <field name="compliance_state" widget="badge"
+                       decoration-success="compliance_state == 'al_dia'"
+                       decoration-warning="compliance_state == 'por_vencer'"
+                       decoration-danger="compliance_state == 'vencido'"
+                       decoration-muted="compliance_state == 'sin_documentos'"
+                       optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'activo'"
+                       decoration-danger="state == 'inactivo'"
+                       optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Formulario completo -->
+    <record id="view_gestion_contacto_form" model="ir.ui.view">
+        <field name="name">gestion.contacto.form</field>
+        <field name="model">gestion.contacto</field>
+        <field name="arch" type="xml">
+            <form string="Ficha de Contacto Operativo">
+                <header>
+                    <button name="action_activate"
+                            string="Activar"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state == 'activo'"/>
+                    <button name="action_deactivate"
+                            string="Inactivar"
+                            type="object"
+                            invisible="state == 'inactivo'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="activo,inactivo"/>
+                </header>
+
+                <sheet>
+                    <!-- Campos de resumen ocultos para alimentar el widget OWL 3 en tiempo real -->
+                    <field name="docs_valid_count" invisible="1"/>
+                    <field name="docs_expiring_count" invisible="1"/>
+                    <field name="docs_expired_count" invisible="1"/>
+                    <field name="nearest_expiration_date" invisible="1"/>
+                    <field name="nearest_expiration_label" invisible="1"/>
+
+                    <!-- Botones inteligentes -->
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_partner"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-user"
+                                invisible="not partner_id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Ver en</span>
+                                <span class="o_stat_text">Contactos</span>
+                            </div>
+                        </button>
+                        <button name="action_open_expediente"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-car"
+                                invisible="not expediente_id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Ver</span>
+                                <span class="o_stat_text">Expediente</span>
+                            </div>
+                        </button>
+                        <button name="action_open_historial_vehiculos"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-history"
+                                invisible="not partner_id or (role_type not in ('conductor', 'propietario_conductor', 'adulto_acompanante') and not historial_vehiculo_count)">
+                            <field name="historial_vehiculo_count" widget="statinfo" string="Historial Placas"/>
+                        </button>
+                    </div>
+
+                    <field name="image_1920" widget="image" class="oe_avatar"/>
+
+                    <div class="oe_title">
+                        <label for="name" string="Nombre Completo"/>
+                        <h1>
+                            <field name="name" placeholder="Ej: Juan Carlos Pérez Gómez"/>
+                        </h1>
+                        <div class="d-flex align-items-center gap-2 mt-1">
+                            <field name="role_type" widget="badge"
+                                   decoration-info="role_type == 'conductor'"
+                                   decoration-primary="role_type == 'propietario'"
+                                   decoration-warning="role_type == 'propietario_conductor'"
+                                   decoration-success="role_type == 'adulto_acompanante'"/>
+                            <field name="compliance_state" widget="badge"
+                                   decoration-success="compliance_state == 'al_dia'"
+                                   decoration-warning="compliance_state == 'por_vencer'"
+                                   decoration-danger="compliance_state == 'vencido'"
+                                   decoration-muted="compliance_state == 'sin_documentos'"/>
+                        </div>
+                    </div>
+
+                    <!-- Widget OWL 3: 4 Cuadros Contadores de Documentos interactivos + barra de cumplimiento -->
+                    <div class="gc_kpi_wrapper my-3">
+                        <field name="docs_total_count"
+                               widget="contacto_docs_kpi"
+                               readonly="1"
+                               nolabel="1"/>
+                    </div>
+
+                    <group>
+                        <!-- Columna izquierda: Datos personales y vínculo a Contactos -->
+                        <group string="Datos Personales y Contacto">
+                            <field name="role_type"/>
+                            <field name="partner_id"
+                                   placeholder="Dejar vacío para crear automáticamente en Contactos"/>
+                            <field name="category_ids"
+                                   widget="many2many_tags"
+                                   options="{'color_field': 'color'}"
+                                   placeholder="Agrega o edita etiquetas..."/>
+                            <field name="vat" required="1"/>
+                            <field name="nit_number" placeholder="Solo si es NIT (calcula DV automático)"/>
+                            <field name="nit_dv" invisible="not nit_number"/>
+                            <field name="birth_date"/>
+                            <field name="phone"/>
+                            <field name="email"/>
+                            <field name="street"/>
+                            <field name="city"/>
+                        </group>
+
+                        <!-- Columna derecha: Estado operativo y vehículo -->
+                        <group string="Vinculación y Vehículo">
+                            <field name="entry_date"/>
+                            <field name="reentry_date"/>
+                            <field name="exit_reason"/>
+                            <field name="exit_date"/>
+                            <field name="vehicle_id"
+                                   options="{'no_create': True}"
+                                   invisible="role_type == 'administrativo'"/>
+                            <field name="expediente_id"
+                                   readonly="1"
+                                   invisible="not expediente_id"/>
+                            <field name="license_plate"
+                                   readonly="1"
+                                   invisible="not vehicle_id"/>
+                            <field name="vehicle_project_id"
+                                   readonly="1"
+                                   invisible="not vehicle_project_id"/>
+                            <field name="vehicle_state"
+                                   widget="badge"
+                                   decoration-success="vehicle_state == 'activo'"
+                                   decoration-danger="vehicle_state == 'inactivo'"
+                                   readonly="1"
+                                   invisible="not expediente_id"/>
+                            <field name="vehicle_ids"
+                                   widget="many2many_tags"
+                                   invisible="role_type not in ('propietario', 'propietario_conductor')"/>
+                        </group>
+                    </group>
+
+                    <!-- Bloque Licencia de Conducción (solo para Conductor o Propietario Conductor) -->
+                    <group string="Licencia de Conducción"
+                           invisible="role_type not in ('conductor', 'propietario_conductor')">
+                        <group>
+                            <field name="license_number"/>
+                            <field name="license_category" placeholder="Ej: C2 / C3"/>
+                            <field name="runt_number"/>
+                        </group>
+                        <group>
+                            <field name="license_issue_date"/>
+                            <field name="license_expiration_date"/>
+                            <field name="license_restrictions"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <!-- PESTAÑA 1: CUADRO UNIFICADO DE VIGENCIAS (EXÁMENES Y CURSOS) -->
+                        <page string="Exámenes, Cursos y Vigencias" name="documents_tab">
+                            <div class="mb-2">
+                                <button name="action_load_default_documents"
+                                        string="Cargar Documentos Estándar"
+                                        type="object"
+                                        class="btn-secondary btn-sm"
+                                        icon="fa-magic"/>
+                            </div>
+                            <field name="documento_ids">
+                                <list editable="bottom"
+                                      decoration-danger="status == 'vencido'"
+                                      decoration-warning="status == 'por_vencer'">
+                                    <field name="doc_type_id" options="{'no_create': True}"/>
+                                    <field name="start_date"/>
+                                    <field name="expiration_date"/>
+                                    <field name="days_to_expire" readonly="1"/>
+                                    <field name="status" widget="badge"
+                                           decoration-success="status == 'vigente'"
+                                           decoration-warning="status == 'por_vencer'"
+                                           decoration-danger="status == 'vencido'"
+                                           decoration-muted="status == 'sin_fecha'"/>
+                                    <field name="score" optional="show"/>
+                                    <field name="attachment_filename" column_invisible="1"/>
+                                    <field name="attachment" filename="attachment_filename" optional="show"/>
+                                    <field name="notes" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- PESTAÑA 2: HISTORIAL DE PLACAS (CONDUCTOR 1, CONDUCTOR 2 Y ADULTO ACOMPAÑANTE) -->
+                        <page string="Historial de Placas"
+                              name="vehicle_history_tab"
+                              invisible="not partner_id or (role_type not in ('conductor', 'propietario_conductor', 'adulto_acompanante') and not historial_vehiculo_count)">
+                            <field name="historial_vehiculo_ids" readonly="1" nolabel="1"/>
+                        </page>
+
+                        <!-- PESTAÑA 3: SEGURIDAD SOCIAL -->
+                        <page string="Seguridad Social" name="social_security_tab">
+                            <group>
+                                <group string="Afiliaciones">
+                                    <field name="ss_company_type"/>
+                                    <field name="ss_affiliate_partner_id"
+                                           invisible="ss_company_type != 'afiliadora'"/>
+                                    <field name="eps"/>
+                                    <field name="arl"/>
+                                    <field name="arl_risk_level"/>
+                                    <field name="pension_fund"/>
+                                    <field name="severance_fund"/>
+                                    <field name="compensation_fund"/>
+                                </group>
+                                <group string="Beneficiarios y Paz y Salvo">
+                                    <field name="has_beneficiaries" widget="boolean_toggle"/>
+                                    <field name="clearance_status"/>
+                                    <field name="clearance_date"/>
+                                    <field name="ss_notes"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- PESTAÑA 4: BENEFICIARIOS (SOLO SI APLICA BENEFICIARIOS) -->
+                        <page string="Beneficiarios" name="beneficiaries_tab" invisible="not has_beneficiaries">
+                            <field name="beneficiario_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="group_type"/>
+                                    <field name="name"/>
+                                    <field name="identification_number"/>
+                                    <field name="birth_date"/>
+                                    <field name="age" readonly="1"/>
+                                    <field name="relationship"/>
+                                    <field name="required_docs_status" widget="badge"
+                                           decoration-success="required_docs_status == 'completo'"
+                                           decoration-warning="required_docs_status == 'pendiente'"/>
+                                    <field name="notes"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- PESTAÑA 5: OBSERVACIONES -->
+                        <page string="Observaciones" name="notes_tab">
+                            <field name="notes" placeholder="Escribe notas u observaciones generales del contacto..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vista de Búsqueda y Filtros -->
+    <record id="view_gestion_contacto_search" model="ir.ui.view">
+        <field name="name">gestion.contacto.search</field>
+        <field name="model">gestion.contacto</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Contactos Operativos">
+                <field name="name"/>
+                <field name="vat"/>
+                <field name="phone"/>
+                <field name="license_plate"/>
+                <field name="vehicle_project_id"/>
+                <field name="license_number"/>
+                <separator/>
+                <filter string="Conductores" name="filter_conductor"
+                        domain="[('role_type', 'in', ['conductor', 'propietario_conductor'])]"/>
+                <filter string="Propietarios" name="filter_propietario"
+                        domain="[('role_type', 'in', ['propietario', 'propietario_conductor'])]"/>
+                <filter string="Adultos Acompañantes" name="filter_acompanante"
+                        domain="[('role_type', '=', 'adulto_acompanante')]"/>
+                <separator/>
+                <filter string="Activos" name="filter_activo" domain="[('state', '=', 'activo')]"/>
+                <filter string="Inactivos" name="filter_inactivo" domain="[('state', '=', 'inactivo')]"/>
+                <separator/>
+                <filter string="Con Documentos Vencidos" name="filter_expired" domain="[('compliance_state', '=', 'vencido')]"/>
+                <filter string="Próximos a Vencer" name="filter_expiring" domain="[('compliance_state', '=', 'por_vencer')]"/>
+                <filter string="Al Día" name="filter_valid" domain="[('compliance_state', '=', 'al_dia')]"/>
+                <group>
+                    <filter string="Tipo de Tercero" name="group_role" context="{'group_by': 'role_type'}"/>
+                    <filter string="Estado Documental" name="group_compliance" context="{'group_by': 'compliance_state'}"/>
+                    <filter string="Proyecto" name="group_project" context="{'group_by': 'vehicle_project_id'}"/>
+                    <filter string="Estado Operativo" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_contacto" model="ir.actions.act_window">
+        <field name="name">Contactos Operativos</field>
+        <field name="res_model">gestion.contacto</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_activo': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Registra tu primer Conductor, Propietario o Adulto Acompañante
+            </p>
+            <p>
+                Al guardar, se creará automáticamente en Contactos con su etiqueta correspondiente.
+            </p>
+        </field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 2. CATÁLOGO EN CONFIGURACIÓN: TIPOS DE DOCUMENTOS Y CURSOS          -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_contacto_documento_tipo_list" model="ir.ui.view">
+        <field name="name">gestion.contacto.documento.tipo.list</field>
+        <field name="model">gestion.contacto.documento.tipo</field>
+        <field name="arch" type="xml">
+            <list string="Tipos de Documentos y Cursos" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="alert_days"/>
+                <field name="has_score"/>
+                <field name="applies_conductor"/>
+                <field name="applies_acompanante"/>
+                <field name="applies_propietario"/>
+                <field name="applies_administrativo"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_contacto_documento_tipo" model="ir.actions.act_window">
+        <field name="name">Tipos de Documentos y Cursos</field>
+        <field name="res_model">gestion.contacto.documento.tipo</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 3. MENÚS DE LA APLICACIÓN                                           -->
+    <!-- =================================================================== -->
+    <menuitem id="menu_gestion_contactos_root"
+              name="Gestión Contactos"
+              sequence="15"/>
+
+    <menuitem id="menu_gestion_contactos_list"
+              name="Conductores, Propietarios y Guías"
+              parent="menu_gestion_contactos_root"
+              action="action_gestion_contacto"
+              sequence="10"/>
+
+    <menuitem id="menu_gestion_contactos_config"
+              name="Configuración"
+              parent="menu_gestion_contactos_root"
+              sequence="100"/>
+
+    <menuitem id="menu_gestion_contactos_doc_types"
+              name="Tipos de Documentos y Cursos"
+              parent="menu_gestion_contactos_config"
+              action="action_gestion_contacto_documento_tipo"
+              sequence="10"/>
+</odoo>

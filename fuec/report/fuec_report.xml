@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. FORMATO DE PAPEL CARTA COMPACTO (1 PÁGINA VERTICAL)              -->
+    <!-- =================================================================== -->
+    <record id="paperformat_fuec_letter" model="report.paperformat">
+        <field name="name">FUEC - Carta (1 Página)</field>
+        <field name="default" eval="False"/>
+        <field name="format">Letter</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">8</field>
+        <field name="margin_bottom">8</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 2. ACCIÓN DE REPORTE PDF                                            -->
+    <!-- =================================================================== -->
+    <record id="action_report_fuec" model="ir.actions.report">
+        <field name="name">FUEC (PDF)</field>
+        <field name="model">fuec.fuec</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">fuec.report_fuec_document</field>
+        <field name="paperformat_id" ref="fuec.paperformat_fuec_letter"/>
+        <field name="print_report_name">'FUEC - %s' % (object.generated_fuec_number or object.name)</field>
+        <field name="binding_model_id" ref="model_fuec_fuec"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 3. PLANTILLA QWEB DEL DOCUMENTO FUEC (FORMATO OFICIAL)              -->
+    <!-- =================================================================== -->
+    <template id="report_fuec_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.basic_layout">
+                    <t t-set="company" t-value="doc.company_id or env.company"/>
+                    <t t-set="qr_uri" t-value="doc._get_fuec_qr_data_uri()"/>
+                    <t t-set="has_gov_logos"
+                       t-value="company.fuec_logo_gobierno or company.fuec_logo_mintransporte or company.fuec_logo_supertransporte"/>
+
+                    <div class="page" style="font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; font-size: 10.5px; color: #000000;">
+
+                        <!-- 1. TÍTULO SUPERIOR -->
+                        <div style="text-align: center; font-weight: bold; font-size: 11px; margin-bottom: 10px; letter-spacing: 0.2px;">
+                            FICHA TÉCNICA DEL FORMATO ÚNICO DE EXTRACTO DEL CONTRATO - FUEC
+                        </div>
+
+                        <!-- 2. LOGOS INSTITUCIONALES (SIN LOGO DE LA EMPRESA) -->
+                        <table t-if="has_gov_logos" style="width: 100%; border-collapse: collapse; border: none; margin-bottom: 8px;">
+                            <tbody>
+                                <tr>
+                                    <td style="width: 33.3%; text-align: center; vertical-align: middle; padding: 2px 6px; border: none;">
+                                        <img t-if="company.fuec_logo_gobierno"
+                                             t-att-src="image_data_uri(company.fuec_logo_gobierno)"
+                                             style="max-height: 48px; max-width: 170px; object-fit: contain;"
+                                             alt="Gobierno de Colombia"/>
+                                    </td>
+                                    <td style="width: 33.3%; text-align: center; vertical-align: middle; padding: 2px 6px; border: none;">
+                                        <img t-if="company.fuec_logo_mintransporte"
+                                             t-att-src="image_data_uri(company.fuec_logo_mintransporte)"
+                                             style="max-height: 48px; max-width: 170px; object-fit: contain;"
+                                             alt="Ministerio de Transporte"/>
+                                    </td>
+                                    <td style="width: 33.3%; text-align: center; vertical-align: middle; padding: 2px 6px; border: none;">
+                                        <img t-if="company.fuec_logo_supertransporte"
+                                             t-att-src="image_data_uri(company.fuec_logo_supertransporte)"
+                                             style="max-height: 48px; max-width: 170px; object-fit: contain;"
+                                             alt="Vigilado SuperTransporte"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- 3. SUBTÍTULO OFICIAL Y NÚMERO FUEC GRANDE CENTRADO -->
+                        <div style="text-align: center; font-weight: bold; font-size: 10.5px; line-height: 1.35; margin-top: 4px;">
+                            FORMATO ÚNICO DE EXTRACTO DEL CONTRATO DEL SERVICIO PÚBLICO DE TRANSPORTE TERRESTRE<br/>
+                            AUTOMOTOR ESPECIAL
+                        </div>
+
+                        <div style="text-align: center; font-weight: bold; font-size: 21px; margin: 10px 0 14px 0; letter-spacing: 0.5px;">
+                            N°: <span t-out="doc.generated_fuec_number or doc.name"/>
+                        </div>
+
+                        <!-- 4. DATOS DE LA EMPRESA Y CONTRATO (BLOQUE LIMPIO SIN BORDES) -->
+                        <table style="width: 100%; border-collapse: collapse; border: none; margin-bottom: 12px; font-size: 10px; line-height: 1.35;">
+                            <tbody>
+                                <tr>
+                                    <td style="width: 35%; padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                        RAZÓN SOCIAL DE LA EMPRESA DE TRANSPORTE ESPECIAL:
+                                    </td>
+                                    <td style="width: 65%; padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
+                                        <span t-out="company.name or ''"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                        NIT:
+                                    </td>
+                                    <td style="padding: 2px 0; vertical-align: top; border: none;">
+                                        <span t-out="company.vat or ''"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                        CONTRATO N°:
+                                    </td>
+                                    <td style="padding: 2px 0; vertical-align: top; border: none;">
+                                        <span t-out="doc.contract_number or ''"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                        CONTRATANTE:
+                                    </td>
+                                    <td style="padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
+                                        <span t-out="doc.partner_id.name or ''"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                        NIT/CC:
+                                    </td>
+                                    <td style="padding: 2px 0; vertical-align: top; border: none;">
+                                        <span t-out="doc.partner_id.vat or ''"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                        OBJETO CONTRATO:
+                                    </td>
+                                    <td style="padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
+                                        <span t-if="doc.contract_type_id" t-out="doc.contract_type_id.name"/>
+                                        <span t-if="doc.project_id"> - <span t-out="doc.project_id.name"/></span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                        ORIGEN-DESTINO:
+                                    </td>
+                                    <td style="padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
+                                        <span t-out="doc.origin_destination or ''"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                        CONVENIO DE COLABORACIÓN:
+                                    </td>
+                                    <td style="padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
+                                        <span t-out="doc.collaboration_partner_id.name if doc.collaboration_partner_id else 'NO APLICA'"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- 5. RECUADRO PRINCIPAL UNIFICADO CON BORDES REDONDEADOS -->
+                        <div style="border: 2px solid #000000; border-radius: 6px; overflow: hidden;">
+
+                            <!-- 5.1 VIGENCIA -->
+                            <table style="width: 100%; border-collapse: collapse; font-size: 9.5px;">
+                                <tbody>
+                                    <tr style="text-align: center; font-weight: bold; font-size: 10.5px;">
+                                        <td style="width: 26%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">VIGENCIA</td>
+                                        <td style="width: 24%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">DÍA</td>
+                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">MES</td>
+                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000;">AÑO</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 5px 6px; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            FECHA INICIAL
+                                        </td>
+                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <strong>DÍA:</strong> <span t-out="doc.exp_day or ''"/>
+                                        </td>
+                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <strong>MES:</strong> <span t-out="doc.exp_month or ''"/>
+                                        </td>
+                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000;">
+                                            <strong>AÑO:</strong> <span t-out="doc.exp_year or ''"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 5px 6px; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            FECHA VENCIMIENTO
+                                        </td>
+                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <strong>DÍA:</strong> <span t-out="doc.ven_day or ''"/>
+                                        </td>
+                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <strong>MES:</strong> <span t-out="doc.ven_month or ''"/>
+                                        </td>
+                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000;">
+                                            <strong>AÑO:</strong> <span t-out="doc.ven_year or ''"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <!-- 5.2 CARACTERÍSTICAS DEL VEHÍCULO -->
+                            <div style="text-align: center; font-weight: bold; font-size: 10.5px; padding: 6px; border-bottom: 1px solid #000;">
+                                CARACTERÍSTICAS DEL VEHÍCULO
+                            </div>
+
+                            <table style="width: 100%; border-collapse: collapse; font-size: 9.5px;">
+                                <tbody>
+                                    <tr style="text-align: center; font-weight: bold; font-size: 10px;">
+                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">PLACA</td>
+                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">MODELO</td>
+                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">MARCA</td>
+                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000;">CLASE</td>
+                                    </tr>
+                                    <tr style="text-transform: uppercase;">
+                                        <td style="padding: 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.license_plate or ''"/>
+                                        </td>
+                                        <td style="padding: 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.vehicle_id.model_year or ''"/>
+                                        </td>
+                                        <td style="padding: 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.vehicle_id.model_id.brand_id.name or doc.vehicle_id.model_id.name or ''"/>
+                                        </td>
+                                        <td style="padding: 6px; border-bottom: 1px solid #000;">
+                                            <span t-out="doc.expediente_id.vehicle_class_id.name or ''"/>
+                                        </td>
+                                    </tr>
+                                    <tr style="background-color: #f2f2f2; text-align: center;">
+                                        <td colspan="2" style="width: 50%; padding: 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <div style="font-weight: bold; font-size: 9.5px;">NUMERO INTERNO</div>
+                                            <div style="margin-top: 3px; font-size: 10px;">
+                                                <span t-out="doc.internal_number or ''"/>
+                                            </div>
+                                        </td>
+                                        <td colspan="2" style="width: 50%; padding: 6px; border-bottom: 1px solid #000;">
+                                            <div style="font-weight: bold; font-size: 9.5px;">NUMERO TARJETA DE OPERACION</div>
+                                            <div style="margin-top: 3px; font-size: 10px;">
+                                                <span t-out="doc.operation_card or ''"/>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <!-- 5.3 DATOS DE CONDUCTORES (SOLO CONDUCTOR 1 Y CONDUCTOR 2) -->
+                            <table style="width: 100%; border-collapse: collapse; font-size: 9px;">
+                                <tbody>
+                                    <tr style="text-align: center; font-weight: bold; font-size: 10px;">
+                                        <td style="width: 16%; padding: 5px 4px; border-bottom: 1px solid #000; border-right: 1px solid #000;">DATOS</td>
+                                        <td style="width: 34%; padding: 5px 4px; border-bottom: 1px solid #000; border-right: 1px solid #000;">NOMBRES Y APELLIDOS</td>
+                                        <td style="width: 16%; padding: 5px 4px; border-bottom: 1px solid #000; border-right: 1px solid #000;">N° CÉDULA</td>
+                                        <td style="width: 17%; padding: 5px 4px; border-bottom: 1px solid #000; border-right: 1px solid #000;">N° LICENCIA</td>
+                                        <td style="width: 17%; padding: 5px 4px; border-bottom: 1px solid #000;">VIGENCIA</td>
+                                    </tr>
+                                    <tr style="text-transform: uppercase;">
+                                        <td style="padding: 6px 5px; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            DATOS DEL<br/>CONDUCTOR 1
+                                        </td>
+                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.driver_1_id.name or ''"/>
+                                        </td>
+                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.driver_1_id.vat or ''"/>
+                                        </td>
+                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.expediente_id.driver_1_license_number or ''"/>
+                                        </td>
+                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000;">
+                                            <span t-out="doc.expediente_id.driver_1_license_expiration.strftime('%d-%m-%Y') if doc.expediente_id.driver_1_license_expiration else ''"/>
+                                        </td>
+                                    </tr>
+                                    <tr style="text-transform: uppercase;">
+                                        <td style="padding: 6px 5px; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            DATOS DEL<br/>CONDUCTOR 2
+                                        </td>
+                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.driver_2_id.name or ''"/>
+                                        </td>
+                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.driver_2_id.vat or ''"/>
+                                        </td>
+                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.expediente_id.driver_2_license_number or ''"/>
+                                        </td>
+                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000;">
+                                            <span t-out="doc.expediente_id.driver_2_license_expiration.strftime('%d-%m-%Y') if doc.expediente_id.driver_2_license_expiration else ''"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <!-- 5.4 RESPONSABLE DEL CONTRATANTE -->
+                            <table style="width: 100%; border-collapse: collapse; font-size: 9px;">
+                                <tbody>
+                                    <tr style="text-transform: uppercase;">
+                                        <td style="width: 16%; padding: 6px 5px; font-weight: bold; border-bottom: 2px solid #000; border-right: 1px solid #000;">
+                                            RESPONSABLE<br/>DEL<br/>CONTRATANTE
+                                        </td>
+                                        <td style="width: 27%; padding: 6px 5px; vertical-align: middle; border-bottom: 2px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.partner_id.name or ''"/>
+                                        </td>
+                                        <td style="width: 15%; padding: 6px 5px; vertical-align: middle; border-bottom: 2px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.partner_id.vat or ''"/>
+                                        </td>
+                                        <td style="width: 13%; padding: 6px 5px; vertical-align: middle; border-bottom: 2px solid #000; border-right: 1px solid #000;">
+                                            <span t-out="doc.partner_id.phone or ''"/>
+                                        </td>
+                                        <td style="width: 29%; padding: 6px 5px; vertical-align: middle; border-bottom: 2px solid #000;">
+                                            <span t-out="doc.partner_id.street or ''"/>
+                                            <span t-if="doc.partner_id.city">, <span t-out="doc.partner_id.city"/></span>
+                                            <span t-if="doc.partner_id.state_id">, <span t-out="doc.partner_id.state_id.name"/></span>
+                                            <span t-if="doc.partner_id.country_id">, <span t-out="doc.partner_id.country_id.name"/></span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <!-- 5.5 PIE DE PÁGINA: CONTACTO EMPRESA + CÓDIGO QR + FIRMA Y NIT -->
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <tbody>
+                                    <tr>
+                                        <td style="width: 50%; text-align: center; vertical-align: middle; padding: 14px 10px; border-bottom: 1px solid #000; border-right: 1px solid #000; line-height: 1.6;">
+                                            <div t-if="company.email" style="color: #008080; font-size: 11px;">
+                                                <span t-out="company.email"/>
+                                            </div>
+                                            <div t-if="company.street" style="font-size: 11px; text-transform: uppercase;">
+                                                <span t-out="company.street"/>
+                                                <span t-if="company.city"> - <span t-out="company.city"/></span>
+                                            </div>
+                                            <div t-if="company.phone" style="font-size: 11px;">
+                                                <span t-out="company.phone"/>
+                                            </div>
+                                        </td>
+                                        <td style="width: 50%; vertical-align: middle; padding: 8px 10px; border-bottom: 1px solid #000;">
+                                            <table style="width: 100%; border-collapse: collapse; border: none;">
+                                                <tbody>
+                                                    <tr>
+                                                        <td style="width: 44%; text-align: center; vertical-align: middle; border: none; padding: 2px;">
+                                                            <img t-if="qr_uri"
+                                                                 t-att-src="qr_uri"
+                                                                 style="width: 92px; height: 92px;"
+                                                                 alt="Código QR FUEC"/>
+                                                        </td>
+                                                        <td style="width: 56%; text-align: center; vertical-align: middle; border: none; padding: 2px;">
+                                                            <div style="font-weight: bold; font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px;">
+                                                                <span t-out="company.name or ''"/>
+                                                            </div>
+                                                            <div style="min-height: 44px; display: block; margin: 2px 0;">
+                                                                <img t-if="company.fuec_legal_signature"
+                                                                     t-att-src="image_data_uri(company.fuec_legal_signature)"
+                                                                     style="max-height: 46px; max-width: 145px; object-fit: contain;"
+                                                                     alt="Firma Representante Legal"/>
+                                                            </div>
+                                                            <div style="border-top: 1px solid #000; width: 88%; margin: 2px auto 3px auto;"/>
+                                                            <div style="font-size: 10px; font-weight: bold;">
+                                                                <span t-out="company.vat or ''"/>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <!-- 5.6 NOTA LEGAL LEY 527 DE 1999 -->
+                            <div style="padding: 5px 8px; font-size: 7.5px; line-height: 1.3; text-align: justify;">
+                                "La impresión en soporte caratular (papel) de este documento producido por medios electrónicos es cumplimiento de la ley 527 de 1999 que se encuentra en formato electrónico firmado digitalmente, cuya representación digital goza de autenticidad, integridad y no repudio. Para verificación comunicarse al <span t-out="company.phone or ''"/>"
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

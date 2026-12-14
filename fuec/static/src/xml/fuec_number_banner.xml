@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="fuec.FuecNumberBanner">
+        <div class="fuec_number_banner_box">
+            <div class="fuec_number_banner_label">
+                NÚMERO FUEC GENERADO
+            </div>
+            <div class="fuec_number_banner_value" t-att-class="{ 'is_empty': !this.hasValue }">
+                <t t-out="this.formattedValue"/>
+            </div>
+        </div>
+    </t>
+</templates>

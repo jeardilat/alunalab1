@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Extiende la pantalla de Ajustes de Odoo 19 para mostrar la sección FUEC -->
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.fuec</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="90"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="FUEC" string="FUEC" name="fuec">
+                    <block title="Configuración General FUEC" name="fuec_general_setting_container">
+                        <setting id="fuec_resolution_number_setting"
+                                 string="Resolución FUEC"
+                                 help="Código de resolución habilitante que se cargará automáticamente al crear cada FUEC.">
+                            <field name="fuec_resolution_number" placeholder="Ej. 3050001"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Acción para abrir directamente los Ajustes del módulo FUEC -->
+    <record id="action_fuec_config_settings" model="ir.actions.act_window">
+        <field name="name">Ajustes</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'fuec', 'bin_size': False}</field>
+    </record>
+</odoo>

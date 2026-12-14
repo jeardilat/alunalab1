@@ -1,0 +1,12 @@
+id,name,model_id,group_id/id,operation,domain
+access_gestion_vehiculo_user,gestion.vehiculo.user,gestion.vehiculo,base.group_user,crud,
+access_gestion_vehiculo_documento_user,gestion.vehiculo.documento.user,gestion.vehiculo.documento,base.group_user,crud,
+access_gestion_vehiculo_doc_tipo_user,gestion.vehiculo.doc.tipo.user,gestion.vehiculo.doc.tipo,base.group_user,crud,
+access_gestion_vehiculo_entidad_user,gestion.vehiculo.entidad.user,gestion.vehiculo.entidad,base.group_user,crud,
+access_gestion_vehiculo_banco_user,gestion.vehiculo.banco.user,gestion.vehiculo.banco,base.group_user,crud,
+access_gestion_vehiculo_carroceria_user,gestion.vehiculo.carroceria.user,gestion.vehiculo.carroceria,base.group_user,crud,
+access_gestion_vehiculo_clase_user,gestion.vehiculo.clase.user,gestion.vehiculo.clase,base.group_user,crud,
+access_gestion_vehiculo_cabina_user,gestion.vehiculo.cabina.user,gestion.vehiculo.cabina,base.group_user,crud,
+access_gestion_vehiculo_carpa_user,gestion.vehiculo.carpa.user,gestion.vehiculo.carpa,base.group_user,crud,
+access_gestion_vehiculo_traccion_user,gestion.vehiculo.traccion.user,gestion.vehiculo.traccion,base.group_user,crud,
+access_gestion_vehiculo_conductor_historial_user,gestion.vehiculo.conductor.historial.user,gestion.vehiculo.conductor.historial,base.group_user,crud,

@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Catálogo: Tipos de Documento -->
+    <record id="view_gestion_vehiculo_doc_tipo_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.doc.tipo.list</field>
+        <field name="model">gestion.vehiculo.doc.tipo</field>
+        <field name="arch" type="xml">
+            <list string="Tipos de Documento" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="alert_days"/>
+                <field name="required_for_fuec" widget="boolean_toggle"/>
+                <field name="is_default" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_doc_tipo" model="ir.actions.act_window">
+        <field name="name">Tipos de Documento</field>
+        <field name="res_model">gestion.vehiculo.doc.tipo</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- 2. Catálogo: Entidades (Aseguradoras / CDAs) -->
+    <record id="view_gestion_vehiculo_entidad_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.entidad.list</field>
+        <field name="model">gestion.vehiculo.entidad</field>
+        <field name="arch" type="xml">
+            <list string="Aseguradoras y CDAs" editable="bottom">
+                <field name="name"/>
+                <field name="entity_type"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_entidad" model="ir.actions.act_window">
+        <field name="name">Aseguradoras y CDAs</field>
+        <field name="res_model">gestion.vehiculo.entidad</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- 3. Catálogo: Bancos -->
+    <record id="view_gestion_vehiculo_banco_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.banco.list</field>
+        <field name="model">gestion.vehiculo.banco</field>
+        <field name="arch" type="xml">
+            <list string="Bancos" editable="bottom">
+                <field name="code"/>
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_banco" model="ir.actions.act_window">
+        <field name="name">Bancos</field>
+        <field name="res_model">gestion.vehiculo.banco</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- 4. Catálogo: Carrocerías -->
+    <record id="view_gestion_vehiculo_carroceria_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.carroceria.list</field>
+        <field name="model">gestion.vehiculo.carroceria</field>
+        <field name="arch" type="xml">
+            <list string="Carrocerías" editable="bottom">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_carroceria" model="ir.actions.act_window">
+        <field name="name">Carrocerías</field>
+        <field name="res_model">gestion.vehiculo.carroceria</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- 5. Catálogo: Clases de Vehículo -->
+    <record id="view_gestion_vehiculo_clase_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.clase.list</field>
+        <field name="model">gestion.vehiculo.clase</field>
+        <field name="arch" type="xml">
+            <list string="Clases de Vehículo" editable="bottom">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_clase" model="ir.actions.act_window">
+        <field name="name">Clases de Vehículo</field>
+        <field name="res_model">gestion.vehiculo.clase</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- 6. Catálogo: Tipos de Cabina -->
+    <record id="view_gestion_vehiculo_cabina_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.cabina.list</field>
+        <field name="model">gestion.vehiculo.cabina</field>
+        <field name="arch" type="xml">
+            <list string="Tipos de Cabina" editable="bottom">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_cabina" model="ir.actions.act_window">
+        <field name="name">Tipos de Cabina</field>
+        <field name="res_model">gestion.vehiculo.cabina</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- 7. Catálogo: Tipos de Carpa -->
+    <record id="view_gestion_vehiculo_carpa_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.carpa.list</field>
+        <field name="model">gestion.vehiculo.carpa</field>
+        <field name="arch" type="xml">
+            <list string="Tipos de Carpa" editable="bottom">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_carpa" model="ir.actions.act_window">
+        <field name="name">Tipos de Carpa</field>
+        <field name="res_model">gestion.vehiculo.carpa</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- 8. Catálogo: Tracciones -->
+    <record id="view_gestion_vehiculo_traccion_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.traccion.list</field>
+        <field name="model">gestion.vehiculo.traccion</field>
+        <field name="arch" type="xml">
+            <list string="Tracciones de Vehículo" editable="bottom">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_traccion" model="ir.actions.act_window">
+        <field name="name">Tracciones</field>
+        <field name="res_model">gestion.vehiculo.traccion</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Submenús dentro de Gestión Vehículos > Configuración -->
+    <menuitem id="menu_gv_doc_tipo"
+              name="Tipos de Documento"
+              parent="menu_gestion_vehiculos_config"
+              action="action_gestion_vehiculo_doc_tipo"
+              sequence="10"/>
+
+    <menuitem id="menu_gv_entidad"
+              name="Aseguradoras y CDAs"
+              parent="menu_gestion_vehiculos_config"
+              action="action_gestion_vehiculo_entidad"
+              sequence="20"/>
+
+    <menuitem id="menu_gv_banco"
+              name="Bancos"
+              parent="menu_gestion_vehiculos_config"
+              action="action_gestion_vehiculo_banco"
+              sequence="30"/>
+
+    <menuitem id="menu_gv_carroceria"
+              name="Carrocerías"
+              parent="menu_gestion_vehiculos_config"
+              action="action_gestion_vehiculo_carroceria"
+              sequence="40"/>
+
+    <menuitem id="menu_gv_clase"
+              name="Clases de Vehículo"
+              parent="menu_gestion_vehiculos_config"
+              action="action_gestion_vehiculo_clase"
+              sequence="50"/>
+
+    <menuitem id="menu_gv_cabina"
+              name="Tipos de Cabina"
+              parent="menu_gestion_vehiculos_config"
+              action="action_gestion_vehiculo_cabina"
+              sequence="60"/>
+
+    <menuitem id="menu_gv_carpa"
+              name="Tipos de Carpa"
+              parent="menu_gestion_vehiculos_config"
+              action="action_gestion_vehiculo_carpa"
+              sequence="70"/>
+
+    <menuitem id="menu_gv_traccion"
+              name="Tracciones"
+              parent="menu_gestion_vehiculos_config"
+              action="action_gestion_vehiculo_traccion"
+              sequence="80"/>
+</odoo>

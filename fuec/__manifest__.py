@@ -1,0 +1,42 @@
+# -*- coding: utf-8 -*-
+{
+    'name': 'Gestión de FUEC',
+    'version': '20.0.1.0.0',
+    'summary': 'Módulo para la gestión, control, emisión PDF y verificación por QR en Portal de FUEC',
+    'category': 'Operations/Fleet',
+    'author': 'Tu Empresa',
+    'depends': [
+        'base',
+        'mail',
+        'portal',
+        'fleet',
+        'project',
+        'hr',
+        'gestion_vehiculos',
+    ],
+    'data': [
+        'security/ir.access.csv',
+        'data/ir_sequence_data.xml',
+        'data/contract_type_data.xml',
+        'data/ir_cron_data.xml',
+        'report/fuec_report.xml',
+        'views/res_company_views.xml',
+        'views/res_config_settings_views.xml',
+        'views/project_project_views.xml',
+        'views/gestion_vehiculo_views.xml',
+        'views/fuec_portal_templates.xml',
+        'views/fuec_views.xml',
+    ],
+    'assets': {
+        'web.assets_backend': [
+            'fuec/static/src/scss/fuec_banner.scss',
+            'fuec/static/src/js/fuec_number_banner.js',
+            'fuec/static/src/xml/fuec_number_banner.xml',
+            'fuec/static/src/js/fuec_share_portal.js',
+            'fuec/static/src/xml/fuec_share_portal.xml',
+        ],
+    },
+    'installable': True,
+    'application': True,
+    'license': 'LGPL-3',
+}

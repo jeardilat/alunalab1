@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Agrega el botón inteligente y los campos sincronizados en la ficha estándar de Flota -->
+    <record id="view_fleet_vehicle_form_inherit_gv" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.inherit.gestion.vehiculos</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <!-- 1. Botón inteligente en la esquina superior derecha -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_expediente"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-folder-open-o">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_text">Expediente</span>
+                        <span class="o_stat_value text-danger" invisible="expediente_expired_count == 0">
+                            <field name="expediente_expired_count"/> Venc.
+                        </span>
+                        <span class="o_stat_text text-success" invisible="expediente_expired_count != 0">
+                            Al día
+                        </span>
+                    </div>
+                </button>
+            </xpath>
+
+            <!-- 2. Campo Propietario debajo de Conductor futuro -->
+            <xpath expr="//field[@name='future_driver_id']" position="after">
+                <field name="owner_id" widget="many2one_avatar"/>
+            </xpath>
+
+            <!-- 3. Cilindraje y Número de Motor debajo del Número de Chasis (vin_sn) -->
+            <xpath expr="//field[@name='vin_sn']" position="after">
+                <field name="engine_displacement"/>
+                <field name="engine_number"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

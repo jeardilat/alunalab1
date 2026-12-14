@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inyecta el Smart Button "FUEC" dentro del Expediente en Gestión Vehículos -->
+    <record id="view_gestion_vehiculo_form_inherit_fuec" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.form.inherit.fuec</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="inherit_id" ref="gestion_vehiculos.view_gestion_vehiculo_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_fuecs"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-file-text-o">
+                    <field name="fuec_count" widget="statinfo" string="FUEC"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,60 @@
+/* Tarjetas KPI superiores del Expediente Vehicular */
+.gv_kpi_row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 12px 0 18px 0;
+}
+
+.gv_kpi_card {
+    flex: 1 1 140px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background-color: #f8f9fa;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    transition: transform 0.15s ease;
+
+    &:hover {
+        transform: translateY(-2px);
+    }
+
+    .gv_kpi_label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        opacity: 0.78;
+        margin-bottom: 4px;
+    }
+
+    .gv_kpi_value {
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1.1;
+    }
+}
+
+.gv_kpi_info {
+    background-color: #eef6ff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+}
+
+.gv_kpi_success {
+    background-color: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #047857;
+}
+
+.gv_kpi_warning {
+    background-color: #fffbeb;
+    border-color: #fde68a;
+    color: #b45309;
+}
+
+.gv_kpi_danger {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+}

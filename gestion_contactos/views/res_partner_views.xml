@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inyecta solo un Smart Button en Contactos para mantener res.partner 100% limpio -->
+    <record id="view_partner_form_inherit_gestion_contactos" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.gestion.contactos</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_gestion_contacto"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-id-card-o">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_text">Ficha</span>
+                        <span class="o_stat_text">Operativa</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

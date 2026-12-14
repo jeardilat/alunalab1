@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- VISTAS DEL MODELO PRINCIPAL: FUEC (fuec.fuec)                       -->
+    <!-- =================================================================== -->
+
+    <!-- 1. Vista de Lista (Tabla principal) -->
+    <record id="view_fuec_fuec_list" model="ir.ui.view">
+        <field name="name">fuec.fuec.list</field>
+        <field name="model">fuec.fuec</field>
+        <field name="arch" type="xml">
+            <list string="FUEC">
+                <field name="name"/>
+                <field name="license_plate" optional="show"/>
+                <field name="vehicle_expediente_state" widget="badge"
+                       decoration-success="vehicle_expediente_state == 'activo'"
+                       decoration-danger="vehicle_expediente_state == 'inactivo'"
+                       optional="show"/>
+                <field name="driver_1_id" optional="show"/>
+                <field name="operation_card" optional="hide"/>
+                <field name="project_id" optional="show"/>
+                <field name="contract_type_id" optional="show"/>
+                <field name="contract_number" optional="show"/>
+                <field name="service_number" optional="show"/>
+                <field name="issue_date" optional="show"/>
+                <field name="expiration_date" optional="show"/>
+                <field name="approved_expired_fuec" string="Autorizado c/Alerta" optional="hide"/>
+                <field name="supervisor_id" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-success="state == 'active'"
+                       decoration-warning="state == 'expired'"
+                       decoration-danger="state == 'cancelled'"
+                       optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- 2. Vista de Formulario -->
+    <record id="view_fuec_fuec_form" model="ir.ui.view">
+        <field name="name">fuec.fuec.form</field>
+        <field name="model">fuec.fuec</field>
+        <field name="arch" type="xml">
+            <form string="FUEC">
+                <header>
+                    <button name="action_activate"
+                            string="Activar"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_print_fuec"
+                            string="Imprimir FUEC (PDF)"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-print"/>
+                    <button name="action_expire"
+                            string="Marcar Vencido"
+                            type="object"
+                            invisible="state != 'active'"/>
+                    <button name="action_cancel"
+                            string="Anular"
+                            type="object"
+                            invisible="state in ('cancelled', 'expired')"/>
+                    <button name="action_draft"
+                            string="Volver a Borrador"
+                            type="object"
+                            invisible="state == 'draft'"/>
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,active,expired,cancelled"
+                           options="{'clickable': '1'}"/>
+                </header>
+
+                <sheet>
+                    <field name="id" invisible="1"/>
+
+                    <!-- Botones inteligentes: Ver en Portal (con Token) y Ver Expediente -->
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_preview_fuec"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-globe"
+                                invisible="not id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Ver en</span>
+                                <span class="o_stat_text">Portal</span>
+                            </div>
+                        </button>
+                        <button name="action_open_expediente"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-folder-open-o"
+                                invisible="not expediente_id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Ver</span>
+                                <span class="o_stat_text">Expediente</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Banner de bloqueo obligatorio si el vehículo está INACTIVO -->
+                    <div class="alert alert-danger mb-3" role="alert"
+                         invisible="vehicle_expediente_state != 'inactivo'">
+                        <strong>Vehículo Inactivo:</strong> Este vehículo está inactivo en Gestión Vehículos y no permite emitir FUEC.
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name" string="Consecutivo FUEC"/>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <!-- Tarjeta contextual de Alerta y Autorización (documentos del vehículo + licencia C1) -->
+                    <div class="fuec_approval_card mb-3"
+                         invisible="not expiration_alerts_text and not approved_expired_fuec">
+
+                        <!-- Franja superior amarilla (pendiente de autorización) -->
+                        <div class="fuec_approval_header fuec_approval_warning"
+                             invisible="approved_expired_fuec">
+                            <i class="fa fa-exclamation-triangle me-2" title="Alerta"/>
+                            <span>Documentos o licencia con alerta: requiere autorización especial para emitir</span>
+                        </div>
+
+                        <!-- Franja superior verde (emisión autorizada) -->
+                        <div class="fuec_approval_header fuec_approval_success"
+                             invisible="not approved_expired_fuec">
+                            <i class="fa fa-check-circle me-2" title="Autorizado"/>
+                            <span>Emisión autorizada con documentos en alerta</span>
+                        </div>
+
+                        <!-- Cuerpo: detalle de alertas + auditoría a la izquierda, Switch a la derecha -->
+                        <div class="fuec_approval_body">
+                            <div class="fuec_approval_info">
+                                <div class="fuec_approval_alerts" invisible="not expiration_alerts_text">
+                                    <field name="expiration_alerts_text" readonly="1" nolabel="1"/>
+                                </div>
+                                <div class="fuec_approval_audit" invisible="not approved_by_id">
+                                    <i class="fa fa-user-check me-1" title="Autorizado por"/>
+                                    <span>Autorizado por:</span>
+                                    <field name="approved_by_id" readonly="1" options="{'no_open': True}" class="fw-bold ms-1"/>
+                                    <span class="mx-1">·</span>
+                                    <field name="approved_date" readonly="1"/>
+                                </div>
+                            </div>
+
+                            <div class="fuec_approval_toggle_box">
+                                <label for="approved_expired_fuec"
+                                       string="Autorizar emisión"
+                                       class="fuec_approval_toggle_label"/>
+                                <field name="approved_expired_fuec"
+                                       widget="boolean_toggle"
+                                       readonly="state != 'draft'"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <group>
+                        <!-- Columna izquierda: Vehículo y Conductores (relacionados desde Gestión Vehículos) -->
+                        <group string="Vehículo y Conductores">
+                            <field name="vehicle_id"
+                                   options="{'no_create': True}"
+                                   readonly="state != 'draft'"/>
+                            <field name="expediente_id" readonly="1"/>
+                            <field name="vehicle_expediente_state"
+                                   widget="badge"
+                                   decoration-success="vehicle_expediente_state == 'activo'"
+                                   decoration-danger="vehicle_expediente_state == 'inactivo'"
+                                   readonly="1"/>
+                            <field name="license_plate"/>
+                            <field name="driver_1_id" readonly="1" force_save="1"/>
+                            <field name="driver_2_id" readonly="1" force_save="1"/>
+                            <field name="internal_number" readonly="1"/>
+                            <field name="operation_card" readonly="1"/>
+                            <field name="collaboration_partner_id" readonly="1"/>
+                        </group>
+
+                        <!-- Columna derecha: Fechas, Proyecto y Contrato (Relacionados al Proyecto) -->
+                        <group string="Fechas y Contrato">
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="issue_date" readonly="state != 'draft'"/>
+                            <field name="expiration_date" readonly="state != 'draft'"/>
+                            <field name="max_document_expiration_date"
+                                   readonly="1"
+                                   invisible="not max_document_expiration_date"/>
+                            <field name="max_document_expiration_label"
+                                   readonly="1"
+                                   invisible="not max_document_expiration_label"/>
+                            <field name="project_id"
+                                   options="{'no_create': True}"
+                                   readonly="state != 'draft'"/>
+                            <field name="contract_type_id" readonly="1"/>
+                            <field name="contract_number" readonly="1"/>
+                            <field name="service_number" readonly="1" force_save="1"/>
+                            <field name="resolution_number" readonly="state != 'draft'"/>
+                            <field name="supervisor_id" readonly="state != 'draft'"/>
+                            <field name="partner_id"
+                                   options="{'no_create': True}"
+                                   readonly="state != 'draft'"/>
+                            <field name="contract_start_date" readonly="1"/>
+                            <field name="contract_end_date" readonly="1"/>
+                            <field name="project_tag_ids"
+                                   widget="many2many_tags"
+                                   options="{'color_field': 'color'}"
+                                   readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Banner OWL 3: Número FUEC Generado grande, negro y centrado -->
+                    <div class="fuec_banner_wrapper mt-3 mb-2">
+                        <field name="generated_fuec_number"
+                               widget="fuec_number_banner"
+                               readonly="1"
+                               nolabel="1"/>
+                    </div>
+
+                    <!-- Widget OWL 3: Copiar enlace del Portal + Enviar por WhatsApp -->
+                    <div class="fuec_share_wrapper mb-3" invisible="not id">
+                        <field name="portal_full_url"
+                               widget="fuec_share_portal"
+                               readonly="1"
+                               nolabel="1"/>
+                    </div>
+
+                    <notebook>
+                        <page string="Recorrido y Notas" name="route_notes">
+                            <group>
+                                <field name="origin_destination"
+                                       placeholder="Se completa automáticamente desde el Proyecto..."
+                                       readonly="1"/>
+                            </group>
+                            <separator string="Notas adicionales"/>
+                            <field name="notes" placeholder="Escribe observaciones internas aquí..."/>
+                        </page>
+
+                        <!-- Oculta para usuarios normales; visible solo con Modo Desarrollador activo -->
+                        <page string="Desglose de Fechas (PDF)" name="date_parts" groups="base.group_no_one">
+                            <group>
+                                <group string="Fecha de Expedición">
+                                    <field name="exp_day"/>
+                                    <field name="exp_month"/>
+                                    <field name="exp_year"/>
+                                </group>
+                                <group string="Fecha de Vencimiento">
+                                    <field name="ven_day"/>
+                                    <field name="ven_month"/>
+                                    <field name="ven_year"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <!-- Panel de seguimiento, mensajes y actividades (Chatter) -->
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- 3. Vista de Búsqueda y Filtros -->
+    <record id="view_fuec_fuec_search" model="ir.ui.view">
+        <field name="name">fuec.fuec.search</field>
+        <field name="model">fuec.fuec</field>
+        <field name="arch" type="xml">
+            <search string="Buscar FUEC">
+                <field name="name"/>
+                <field name="generated_fuec_number"/>
+                <field name="license_plate"/>
+                <field name="operation_card"/>
+                <field name="vehicle_id"/>
+                <field name="driver_1_id"/>
+                <field name="driver_2_id"/>
+                <field name="project_id"/>
+                <field name="contract_type_id"/>
+                <field name="contract_number"/>
+                <field name="service_number"/>
+                <field name="partner_id"/>
+                <field name="supervisor_id"/>
+                <separator/>
+                <filter string="Borrador" name="filter_draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Activos" name="filter_active" domain="[('state', '=', 'active')]"/>
+                <filter string="Vencidos" name="filter_expired" domain="[('state', '=', 'expired')]"/>
+                <filter string="Anulados" name="filter_cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <separator/>
+                <filter string="Autorizados con Alerta" name="filter_approved_alert" domain="[('approved_expired_fuec', '=', True)]"/>
+                <filter string="Archivados" name="filter_inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Estado" name="group_by_state" context="{'group_by': 'state'}"/>
+                    <filter string="Tipo Contrato" name="group_by_contract_type" context="{'group_by': 'contract_type_id'}"/>
+                    <filter string="Proyecto" name="group_by_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Vehículo" name="group_by_vehicle" context="{'group_by': 'vehicle_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Acción de ventana para FUEC -->
+    <record id="action_fuec_fuec" model="ir.actions.act_window">
+        <field name="name">FUEC</field>
+        <field name="res_model">fuec.fuec</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Crea tu primer registro FUEC
+            </p>
+        </field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- MENÚS DE LA APLICACIÓN FUEC                                         -->
+    <!-- =================================================================== -->
+    <menuitem id="menu_fuec_root"
+              name="FUEC"
+              sequence="10"/>
+
+    <menuitem id="menu_fuec_fuec"
+              name="Registros FUEC"
+              parent="menu_fuec_root"
+              action="action_fuec_fuec"
+              sequence="10"/>
+
+    <menuitem id="menu_fuec_config"
+              name="Configuración"
+              parent="menu_fuec_root"
+              sequence="100"/>
+
+    <menuitem id="menu_fuec_settings"
+              name="Ajustes"
+              parent="menu_fuec_config"
+              action="action_fuec_config_settings"
+              groups="base.group_system"
+              sequence="10"/>
+
+    <menuitem id="menu_fuec_contract_types"
+              name="Tipos de Contrato"
+              parent="menu_fuec_config"
+              action="action_fuec_contract_type"
+              sequence="20"/>
+</odoo>

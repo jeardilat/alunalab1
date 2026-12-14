@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Tipos de documento precargados (editables luego desde Configuración) -->
+        <record id="doc_tipo_soat" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Seguro Obligatorio (SOAT)</field>
+            <field name="code">SOAT</field>
+            <field name="sequence">10</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">True</field>
+        </record>
+
+        <record id="doc_tipo_top" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Tarjeta de Operación (TOP)</field>
+            <field name="code">TOP</field>
+            <field name="sequence">20</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">True</field>
+        </record>
+
+        <record id="doc_tipo_rtm" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Revisión Tecnomecánica (RTM)</field>
+            <field name="code">RTM</field>
+            <field name="sequence">30</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">True</field>
+        </record>
+
+        <record id="doc_tipo_rtm2" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Revisión Tecnomecánica 2 (RTM 2)</field>
+            <field name="code">RTM2</field>
+            <field name="sequence">35</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">False</field>
+        </record>
+
+        <record id="doc_tipo_bimestral" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Revisión Bimestral (RB)</field>
+            <field name="code">BIMESTRAL</field>
+            <field name="sequence">40</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">True</field>
+        </record>
+
+        <record id="doc_tipo_rcc" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Póliza RCC</field>
+            <field name="code">RCC</field>
+            <field name="sequence">50</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">True</field>
+        </record>
+
+        <record id="doc_tipo_rce" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Póliza RCE</field>
+            <field name="code">RCE</field>
+            <field name="sequence">60</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">True</field>
+        </record>
+
+        <record id="doc_tipo_pfa" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Póliza FullAmparo (PFA)</field>
+            <field name="code">PFA</field>
+            <field name="sequence">70</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">False</field>
+        </record>
+
+        <record id="doc_tipo_gas" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Revisión de Gas</field>
+            <field name="code">GAS</field>
+            <field name="sequence">80</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">False</field>
+        </record>
+
+        <record id="doc_tipo_extintor" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Extintor</field>
+            <field name="code">EXTINTOR</field>
+            <field name="sequence">90</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">True</field>
+        </record>
+
+        <record id="doc_tipo_frenos" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Revisión Frenos - Escolar</field>
+            <field name="code">FRENOS</field>
+            <field name="sequence">100</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">False</field>
+            <field name="is_default">False</field>
+        </record>
+
+        <record id="doc_tipo_convenio" model="gestion.vehiculo.doc.tipo">
+            <field name="name">Convenio Empresarial</field>
+            <field name="code">CONVENIO</field>
+            <field name="sequence">110</field>
+            <field name="alert_days">20</field>
+            <field name="required_for_fuec">True</field>
+            <field name="is_default">False</field>
+        </record>
+    </data>
+</odoo>

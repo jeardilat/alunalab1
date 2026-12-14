@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Etiquetas oficiales en Contactos (res.partner.category) -->
+        <record id="partner_tag_conductor" model="res.partner.category">
+            <field name="name">Conductor</field>
+            <field name="color">4</field>
+        </record>
+
+        <record id="partner_tag_propietario" model="res.partner.category">
+            <field name="name">Propietario</field>
+            <field name="color">2</field>
+        </record>
+
+        <record id="partner_tag_adulto_acompanante" model="res.partner.category">
+            <field name="name">Adulto Acompañante</field>
+            <field name="color">10</field>
+        </record>
+
+        <record id="partner_tag_administrativo" model="res.partner.category">
+            <field name="name">Administrativo</field>
+            <field name="color">6</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,469 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. VISTAS DEL EXPEDIENTE VEHICULAR (gestion.vehiculo)               -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_vehiculo_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.list</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="arch" type="xml">
+            <list string="Expedientes Vehiculares"
+                  decoration-danger="doc_expired_count &gt; 0"
+                  decoration-warning="doc_expired_count == 0 and doc_warning_count &gt; 0">
+                <field name="license_plate"/>
+                <field name="model_id" optional="show"/>
+                <field name="project_id" optional="show"/>
+                <field name="supervisor_id" optional="show"/>
+                <field name="owner_id" optional="show"/>
+                <field name="driver_1_id" optional="show"/>
+                <field name="adulto_acompanante_id" optional="hide"/>
+                <field name="nearest_expiration_label" optional="show"/>
+                <field name="nearest_expiration_date" optional="show"/>
+                <field name="doc_valid_count" string="Vigentes" optional="show"/>
+                <field name="doc_warning_count" string="Por Vencer" optional="show"/>
+                <field name="doc_expired_count" string="Vencidos" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'solicitud'"
+                       decoration-success="state == 'activo'"
+                       decoration-muted="state == 'inactivo'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_vehiculo_form" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.form</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="arch" type="xml">
+            <form string="Expediente Vehicular">
+                <header>
+                    <button name="action_load_default_documents"
+                            string="Cargar documentos estándar"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="action_recompute_expirations"
+                            string="Actualizar vigencias"
+                            type="object"
+                            class="btn-secondary"/>
+                    <!-- Barra de estado 100% automática (sin clic manual) -->
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="solicitud,activo,inactivo"/>
+                </header>
+
+                <sheet>
+                    <!-- Campos técnicos ocultos para evaluar estado guardado y alimentar el widget OWL 3 -->
+                    <field name="id" invisible="1"/>
+                    <field name="kpi_docs_valid" invisible="1"/>
+                    <field name="kpi_docs_expiring" invisible="1"/>
+                    <field name="kpi_docs_expired" invisible="1"/>
+
+                    <!-- Botón inteligente para volver a Flota -->
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_fleet_vehicle"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-car">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Ver en</span>
+                                <span class="o_stat_text">Flota</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <field name="image_1920" widget="image" class="oe_avatar"/>
+
+                    <!-- Encabezado limpio: Placa en grande arriba y Vehículo completo (enlace directo) abajo -->
+                    <div class="oe_title">
+                        <label for="license_plate" string="Placa"/>
+                        <h1>
+                            <field name="license_plate"
+                                   readonly="1"
+                                   placeholder="Selecciona un vehículo abajo..."/>
+                        </h1>
+                        <div class="o_row text-muted">
+                            <label for="vehicle_id" string="Vehículo:"/>
+                            <field name="vehicle_id"
+                                   readonly="id"
+                                   options="{'no_create': True}"
+                                   class="ms-1"/>
+                        </div>
+                    </div>
+
+                    <!-- Widget OWL 3: 4 Tarjetas KPI interactivas con filtro en vivo + barra de porcentaje -->
+                    <div class="gv_kpi_wrapper my-3">
+                        <field name="kpi_docs_total"
+                               widget="vehiculo_docs_kpi"
+                               readonly="1"
+                               nolabel="1"/>
+                    </div>
+
+                    <!-- Resumen operativo compacto -->
+                    <group>
+                        <group string="Operación">
+                            <field name="is_active_vehicle" widget="boolean_toggle"/>
+                            <field name="project_id" options="{'no_create': True}"/>
+                            <field name="supervisor_id" widget="many2one_avatar_user" readonly="1"/>
+                        </group>
+                        <group string="Resumen Rápido">
+                            <field name="owner_id" widget="many2one_avatar"/>
+                            <field name="nearest_expiration_label" readonly="1"/>
+                            <field name="nearest_expiration_date" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Pestañas horizontales (Cero Scroll) -->
+                    <notebook>
+                        <page string="Documentos y Vencimientos" name="documents_tab">
+                            <field name="documento_ids" nolabel="1">
+                                <list string="Documentos"
+                                      editable="bottom"
+                                      decoration-danger="status == 'vencido'"
+                                      decoration-warning="status == 'por_vencer'"
+                                      decoration-info="status == 'pendiente'"
+                                      decoration-success="status == 'vigente'">
+                                    <field name="doc_type_id"/>
+                                    <field name="document_number" optional="show"/>
+                                    <field name="entity_id" optional="show"/>
+                                    <field name="start_date" optional="show"/>
+                                    <field name="expiration_date" optional="show"/>
+                                    <field name="days_remaining" string="Días" readonly="1" optional="show"/>
+                                    <field name="status" widget="badge"
+                                           decoration-success="status == 'vigente'"
+                                           decoration-info="status == 'pendiente'"
+                                           decoration-warning="status == 'por_vencer'"
+                                           decoration-danger="status == 'vencido'"
+                                           decoration-muted="status == 'sin_fecha'"/>
+                                    <field name="attachment_name" column_invisible="1"/>
+                                    <field name="attachment_file" filename="attachment_name" widget="binary" optional="show"/>
+                                    <field name="notes" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Ficha Técnica y Tránsito" name="technical_tab">
+                            <group>
+                                <group string="Especificaciones Técnicas">
+                                    <field name="body_type_id"/>
+                                    <field name="vehicle_class_id"/>
+                                    <field name="cabin_type_id"/>
+                                    <field name="cover_type_id"/>
+                                    <field name="traction_type_id"/>
+                                    <field name="has_ladder_rack"/>
+                                    <field name="passenger_capacity"/>
+                                    <field name="load_capacity"/>
+                                    <field name="fuel_type"/>
+                                    <field name="engine_displacement"/>
+                                    <field name="engine_number"/>
+                                    <field name="chassis_number"/>
+                                </group>
+                                <group string="Tránsito, Afiliación y Convenio">
+                                    <field name="transit_license"/>
+                                    <field name="transit_office"/>
+                                    <field name="registration_date"/>
+                                    <field name="affiliate_internal_number"/>
+                                    <field name="affiliate_status"/>
+                                    <separator string="Convenio Empresarial"/>
+                                    <field name="has_agreement" widget="boolean_toggle"/>
+                                    <field name="agreement_partner_id" invisible="not has_agreement"/>
+                                    <field name="agreement_start_date" invisible="not has_agreement"/>
+                                    <field name="agreement_end_date" invisible="not has_agreement"/>
+                                    <field name="agreement_notes" invisible="not has_agreement"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Propietario y Banco" name="owner_bank_tab">
+                            <group>
+                                <group string="Datos del Propietario">
+                                    <field name="owner_id"/>
+                                    <field name="owner_vat"/>
+                                    <field name="owner_phone" widget="phone"/>
+                                    <field name="owner_email" widget="email"/>
+                                </group>
+                                <group string="Información Bancaria">
+                                    <field name="bank_id"/>
+                                    <field name="bank_account_type"/>
+                                    <field name="bank_account_number"/>
+                                    <field name="bank_account_holder"/>
+                                    <field name="bank_account_holder_id"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Conductores y Notas" name="drivers_notes_tab">
+                            <group>
+                                <group string="Conductor 1 (Sincronizado con Flota)">
+                                    <field name="driver_1_id" widget="many2one_avatar"/>
+                                    <field name="driver_1_license_number"/>
+                                    <field name="driver_1_license_category" placeholder="Ej: C1, C2, C3"/>
+                                    <field name="driver_1_license_expiration"/>
+                                </group>
+                                <group string="Conductor 2 (Sincronizado con Flota)">
+                                    <field name="driver_2_id" widget="many2one_avatar"/>
+                                    <field name="driver_2_license_number"/>
+                                    <field name="driver_2_license_category" placeholder="Ej: C1, C2, C3"/>
+                                    <field name="driver_2_license_expiration"/>
+                                </group>
+                            </group>
+
+                            <group string="Adulto Acompañante (Opcional)">
+                                <field name="adulto_acompanante_id" widget="many2one_avatar"/>
+                            </group>
+
+                            <separator string="Historial de Conductores y Acompañantes"/>
+                            <div class="mb-2">
+                                <button name="action_sync_current_drivers_to_history"
+                                        string="Registrar Conductores Actuales"
+                                        type="object"
+                                        class="btn-secondary btn-sm"
+                                        icon="fa-history"/>
+                            </div>
+                            <field name="conductor_historial_ids" nolabel="1">
+                                <list string="Historial de Conductores"
+                                      editable="bottom"
+                                      decoration-success="state == 'vigente'"
+                                      decoration-muted="state == 'finalizado'">
+                                    <field name="slot" widget="badge"
+                                           decoration-info="slot == 'driver_1'"
+                                           decoration-warning="slot == 'driver_2'"
+                                           decoration-success="slot == 'acompanante'"/>
+                                    <field name="driver_id" widget="many2one_avatar"/>
+                                    <field name="driver_vat" optional="show"/>
+                                    <field name="date_start"/>
+                                    <field name="date_end"/>
+                                    <field name="duration_days" readonly="1" optional="show"/>
+                                    <field name="reason" optional="show"/>
+                                    <field name="state" widget="badge" readonly="1"
+                                           decoration-success="state == 'vigente'"
+                                           decoration-muted="state == 'finalizado'"/>
+                                    <field name="notes" optional="show"/>
+                                </list>
+                            </field>
+
+                            <separator string="Observaciones Generales"/>
+                            <field name="notes" placeholder="Notas generales sobre el expediente del vehículo..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gestion_vehiculo_search" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.search</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Expedientes">
+                <field name="license_plate"/>
+                <field name="vehicle_id"/>
+                <field name="owner_id"/>
+                <field name="project_id"/>
+                <field name="supervisor_id"/>
+                <field name="driver_1_id"/>
+                <field name="driver_2_id"/>
+                <field name="adulto_acompanante_id"/>
+                <separator/>
+                <filter string="Con Vencidos" name="filter_expired" domain="[('doc_expired_count', '&gt;', 0)]"/>
+                <filter string="Con Alertas (Por Vencer)" name="filter_warning" domain="[('doc_warning_count', '&gt;', 0)]"/>
+                <filter string="Activos" name="filter_active_state" domain="[('state', '=', 'activo')]"/>
+                <filter string="Inactivos" name="filter_inactive_state" domain="[('state', '=', 'inactivo')]"/>
+                <group>
+                    <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Proyecto" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Supervisor" name="group_supervisor" context="{'group_by': 'supervisor_id'}"/>
+                    <filter string="Propietario" name="group_owner" context="{'group_by': 'owner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo" model="ir.actions.act_window">
+        <field name="name">Expedientes Vehiculares</field>
+        <field name="res_model">gestion.vehiculo</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Crea o selecciona tu primer Expediente Vehicular
+            </p>
+        </field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 2. VISTA GLOBAL DE VENCIMIENTOS (gestion.vehiculo.documento)        -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_vehiculo_documento_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.documento.list</field>
+        <field name="model">gestion.vehiculo.documento</field>
+        <field name="arch" type="xml">
+            <list string="Control Global de Vencimientos"
+                  editable="bottom"
+                  decoration-danger="status == 'vencido'"
+                  decoration-warning="status == 'por_vencer'"
+                  decoration-info="status == 'pendiente'"
+                  decoration-success="status == 'vigente'">
+                <field name="license_plate" readonly="1"/>
+                <field name="expediente_id"/>
+                <field name="doc_type_id"/>
+                <field name="document_number"/>
+                <field name="entity_id"/>
+                <field name="start_date"/>
+                <field name="expiration_date"/>
+                <field name="days_remaining" string="Días" readonly="1"/>
+                <field name="status" widget="badge"
+                       decoration-success="status == 'vigente'"
+                       decoration-info="status == 'pendiente'"
+                       decoration-warning="status == 'por_vencer'"
+                       decoration-danger="status == 'vencido'"
+                       decoration-muted="status == 'sin_fecha'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_vehiculo_documento_search" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.documento.search</field>
+        <field name="model">gestion.vehiculo.documento</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Vencimientos">
+                <field name="license_plate"/>
+                <field name="doc_type_id"/>
+                <field name="entity_id"/>
+                <field name="document_number"/>
+                <separator/>
+                <filter string="Vencidos" name="filter_doc_vencido" domain="[('status', '=', 'vencido')]"/>
+                <filter string="Por Vencer" name="filter_doc_por_vencer" domain="[('status', '=', 'por_vencer')]"/>
+                <filter string="Por Iniciar" name="filter_doc_pendiente" domain="[('status', '=', 'pendiente')]"/>
+                <filter string="Vigentes" name="filter_doc_vigente" domain="[('status', '=', 'vigente')]"/>
+                <group>
+                    <filter string="Vehículo" name="group_doc_vehicle" context="{'group_by': 'expediente_id'}"/>
+                    <filter string="Tipo Documento" name="group_doc_type" context="{'group_by': 'doc_type_id'}"/>
+                    <filter string="Vigencia" name="group_doc_status" context="{'group_by': 'status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_documento" model="ir.actions.act_window">
+        <field name="name">Control de Vencimientos</field>
+        <field name="res_model">gestion.vehiculo.documento</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 3. HISTORIAL GLOBAL DE CONDUCTORES Y ACOMPAÑANTES                   -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_vehiculo_conductor_historial_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.conductor.historial.list</field>
+        <field name="model">gestion.vehiculo.conductor.historial</field>
+        <field name="arch" type="xml">
+            <list string="Historial de Conductores y Acompañantes"
+                  editable="bottom"
+                  decoration-success="state == 'vigente'"
+                  decoration-muted="state == 'finalizado'">
+                <field name="license_plate" readonly="1" class="fw-bold"/>
+                <field name="expediente_id"/>
+                <field name="project_id" readonly="1" optional="show"/>
+                <field name="slot" widget="badge"
+                       decoration-info="slot == 'driver_1'"
+                       decoration-warning="slot == 'driver_2'"
+                       decoration-success="slot == 'acompanante'"/>
+                <field name="driver_id" widget="many2one_avatar"/>
+                <field name="driver_vat" optional="show"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="duration_days" readonly="1" optional="show"/>
+                <field name="reason" optional="show"/>
+                <field name="state" widget="badge" readonly="1"
+                       decoration-success="state == 'vigente'"
+                       decoration-muted="state == 'finalizado'"/>
+                <field name="notes" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_vehiculo_conductor_historial_search" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.conductor.historial.search</field>
+        <field name="model">gestion.vehiculo.conductor.historial</field>
+        <field name="arch" type="xml">
+            <search string="Buscar en Historial de Conductores">
+                <field name="license_plate"/>
+                <field name="driver_id"/>
+                <field name="project_id"/>
+                <field name="notes"/>
+                <separator/>
+                <filter string="Vigentes" name="filter_vigente" domain="[('state', '=', 'vigente')]"/>
+                <filter string="Finalizados" name="filter_finalizado" domain="[('state', '=', 'finalizado')]"/>
+                <separator/>
+                <filter string="Conductor 1" name="filter_driver_1" domain="[('slot', '=', 'driver_1')]"/>
+                <filter string="Conductor 2" name="filter_driver_2" domain="[('slot', '=', 'driver_2')]"/>
+                <filter string="Adulto Acompañante" name="filter_acompanante" domain="[('slot', '=', 'acompanante')]"/>
+                <group>
+                    <filter string="Placa" name="group_plate" context="{'group_by': 'license_plate'}"/>
+                    <filter string="Conductor / Acompañante" name="group_driver" context="{'group_by': 'driver_id'}"/>
+                    <filter string="Rol" name="group_slot" context="{'group_by': 'slot'}"/>
+                    <filter string="Proyecto" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_conductor_historial" model="ir.actions.act_window">
+        <field name="name">Historial de Conductores</field>
+        <field name="res_model">gestion.vehiculo.conductor.historial</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aún no hay movimientos registrados en el historial de conductores
+            </p>
+            <p>
+                Cada vez que cambies Conductor 1, Conductor 2 o Adulto Acompañante en un vehículo o en Flota, se registrará aquí automáticamente.
+            </p>
+        </field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 4. EXTENSIÓN DE FLOTA: AGREGAR ADULTO ACOMPAÑANTE EN fleet.vehicle  -->
+    <!-- =================================================================== -->
+    <record id="view_fleet_vehicle_form_acompanante" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.adulto.acompanante</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='future_driver_id']" position="after">
+                <field name="adulto_acompanante_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 5. MENÚS PRINCIPALES DE LA APLICACIÓN                               -->
+    <!-- =================================================================== -->
+    <menuitem id="menu_gestion_vehiculos_root"
+              name="Gestión Vehículos"
+              sequence="15"/>
+
+    <menuitem id="menu_gestion_vehiculos_expedientes"
+              name="Expedientes"
+              parent="menu_gestion_vehiculos_root"
+              action="action_gestion_vehiculo"
+              sequence="10"/>
+
+    <menuitem id="menu_gestion_vehiculos_documentos"
+              name="Control de Vencimientos"
+              parent="menu_gestion_vehiculos_root"
+              action="action_gestion_vehiculo_documento"
+              sequence="20"/>
+
+    <menuitem id="menu_gestion_vehiculos_conductor_historial"
+              name="Historial de Conductores"
+              parent="menu_gestion_vehiculos_root"
+              action="action_gestion_vehiculo_conductor_historial"
+              sequence="30"/>
+
+    <menuitem id="menu_gestion_vehiculos_config"
+              name="Configuración"
+              parent="menu_gestion_vehiculos_root"
+              sequence="100"/>
+</odoo>

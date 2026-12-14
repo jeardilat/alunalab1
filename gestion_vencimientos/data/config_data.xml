@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Configuración predeterminada de rangos del semáforo de vencimientos -->
+        <record id="default_vencimientos_config" model="gestion.vencimientos.config">
+            <field name="name">Semáforo Estándar de Vencimientos</field>
+            <field name="days_orange">5</field>
+            <field name="days_purple">15</field>
+            <field name="days_green">30</field>
+        </record>
+    </data>
+</odoo>

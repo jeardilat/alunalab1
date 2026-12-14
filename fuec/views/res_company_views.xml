@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Agrega una pestaña en Ajustes > Empresas para cargar logos institucionales y firma del FUEC -->
+    <record id="view_company_form_inherit_fuec_images" model="ir.ui.view">
+        <field name="name">res.company.form.inherit.fuec.images</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Imágenes FUEC" name="fuec_images_tab">
+                    <group>
+                        <group string="Logos Institucionales del Encabezado">
+                            <field name="fuec_logo_gobierno" widget="image" options="{'size': [180, 70]}"/>
+                            <field name="fuec_logo_mintransporte" widget="image" options="{'size': [180, 70]}"/>
+                            <field name="fuec_logo_supertransporte" widget="image" options="{'size': [180, 70]}"/>
+                        </group>
+                        <group string="Firma del Pie de Página">
+                            <field name="fuec_legal_signature" widget="image" options="{'size': [180, 80]}"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_fuec_page" name="Verificación FUEC en Portal">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container py-4">
+                <div class="row justify-content-center">
+                    <div class="col-12 col-lg-9">
+
+                        <!-- TARJETA PRINCIPAL DE VERIFICACIÓN -->
+                        <div class="card shadow-sm border-0">
+                            <!-- Encabezado con número FUEC y botón Descargar PDF -->
+                            <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="text-muted small text-uppercase fw-bold">
+                                        Verificación Oficial de Extracto de Contrato (FUEC)
+                                    </div>
+                                    <h3 class="mb-0 fw-bold text-dark">
+                                        N° <span t-out="fuec.generated_fuec_number or fuec.name"/>
+                                    </h3>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <a class="btn btn-primary btn-sm"
+                                       t-att-href="fuec.get_portal_url(report_type='pdf', download=True)">
+                                        <i class="fa fa-download me-1"/> Descargar PDF
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="card-body p-4">
+
+                                <!-- SEMÁFORO DE VALIDEZ PARA CONTROL EN VÍA -->
+                                <div t-if="fuec.state == 'active' and not is_date_expired"
+                                     class="alert alert-success d-flex align-items-center mb-4" role="alert">
+                                    <i class="fa fa-check-circle fa-lg me-2"/>
+                                    <div>
+                                        <strong>DOCUMENTO VIGENTE Y ACTIVO</strong> — Extracto autorizado por <span t-out="company.name"/>.
+                                    </div>
+                                </div>
+                                <div t-elif="fuec.state == 'cancelled'"
+                                     class="alert alert-danger d-flex align-items-center mb-4" role="alert">
+                                    <i class="fa fa-times-circle fa-lg me-2"/>
+                                    <div>
+                                        <strong>DOCUMENTO ANULADO</strong> — Este FUEC ya no tiene validez operativa.
+                                    </div>
+                                </div>
+                                <div t-elif="fuec.state == 'expired' or is_date_expired"
+                                     class="alert alert-warning d-flex align-items-center mb-4" role="alert">
+                                    <i class="fa fa-exclamation-triangle fa-lg me-2"/>
+                                    <div>
+                                        <strong>DOCUMENTO VENCIDO</strong> — La vigencia de este extracto ha expirado.
+                                    </div>
+                                </div>
+                                <div t-else=""
+                                     class="alert alert-info d-flex align-items-center mb-4" role="alert">
+                                    <i class="fa fa-info-circle fa-lg me-2"/>
+                                    <div>
+                                        <strong>EN BORRADOR</strong> — Este documento aún no ha sido activado oficialmente.
+                                    </div>
+                                </div>
+
+                                <!-- BLOQUE 1: EMPRESA Y VIGENCIA -->
+                                <div class="row g-3 mb-4">
+                                    <div class="col-12 col-md-6">
+                                        <div class="p-3 bg-light rounded h-100">
+                                            <h6 class="text-uppercase fw-bold text-primary mb-2">Empresa de Transporte</h6>
+                                            <div><strong>Razón Social:</strong> <span t-out="company.name or ''"/></div>
+                                            <div><strong>NIT:</strong> <span t-out="company.vat or ''"/></div>
+                                            <div t-if="company.phone"><strong>Teléfono:</strong> <span t-out="company.phone"/></div>
+                                            <div t-if="company.email"><strong>Correo:</strong> <span t-out="company.email"/></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <div class="p-3 bg-light rounded h-100">
+                                            <h6 class="text-uppercase fw-bold text-primary mb-2">Vigencia y Contrato</h6>
+                                            <div>
+                                                <strong>Fecha Inicial:</strong>
+                                                <span t-out="fuec.issue_date.strftime('%d/%m/%Y') if fuec.issue_date else ''"/>
+                                            </div>
+                                            <div>
+                                                <strong>Fecha Vencimiento:</strong>
+                                                <span t-out="fuec.expiration_date.strftime('%d/%m/%Y') if fuec.expiration_date else ''"/>
+                                            </div>
+                                            <div><strong>Contrato N°:</strong> <span t-out="fuec.contract_number or ''"/></div>
+                                            <div>
+                                                <strong>Objeto:</strong>
+                                                <span t-if="fuec.contract_type_id" t-out="fuec.contract_type_id.name"/>
+                                                <span t-if="fuec.project_id"> - <span t-out="fuec.project_id.name"/></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- BLOQUE 2: CONTRATANTE Y RECORRIDO -->
+                                <div class="p-3 border rounded mb-4">
+                                    <h6 class="text-uppercase fw-bold text-primary mb-2">Contratante y Recorrido</h6>
+                                    <div class="row g-2">
+                                        <div class="col-12 col-md-6">
+                                            <strong>Contratante:</strong> <span t-out="fuec.partner_id.name or ''"/>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <strong>NIT / CC:</strong> <span t-out="fuec.partner_id.vat or ''"/>
+                                        </div>
+                                        <div class="col-12">
+                                            <strong>Origen - Recorrido - Destino:</strong>
+                                            <span t-out="fuec.origin_destination or ''"/>
+                                        </div>
+                                        <div class="col-12">
+                                            <strong>Convenio de Colaboración:</strong>
+                                            <span t-out="fuec.collaboration_partner_id.name if fuec.collaboration_partner_id else 'NO APLICA'"/>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- BLOQUE 3: VEHÍCULO -->
+                                <div class="p-3 border rounded mb-4">
+                                    <h6 class="text-uppercase fw-bold text-primary mb-2">Características del Vehículo</h6>
+                                    <div class="row g-2">
+                                        <div class="col-6 col-md-3">
+                                            <div class="text-muted small">PLACA</div>
+                                            <div class="fw-bold fs-5" t-out="fuec.license_plate or ''"/>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <div class="text-muted small">MARCA</div>
+                                            <div class="fw-semibold" t-out="fuec.vehicle_id.model_id.brand_id.name or fuec.vehicle_id.model_id.name or ''"/>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <div class="text-muted small">MODELO</div>
+                                            <div class="fw-semibold" t-out="fuec.vehicle_id.model_year or ''"/>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <div class="text-muted small">CLASE</div>
+                                            <div class="fw-semibold" t-out="fuec.expediente_id.vehicle_class_id.name or ''"/>
+                                        </div>
+                                        <div class="col-6 col-md-6 mt-2">
+                                            <strong>Número Interno:</strong> <span t-out="fuec.internal_number or ''"/>
+                                        </div>
+                                        <div class="col-6 col-md-6 mt-2">
+                                            <strong>Tarjeta de Operación:</strong> <span t-out="fuec.operation_card or ''"/>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- BLOQUE 4: CONDUCTORES (1 Y 2) -->
+                                <div class="mb-3">
+                                    <h6 class="text-uppercase fw-bold text-primary mb-2">Conductores Autorizados</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Conductor</th>
+                                                    <th>Nombres y Apellidos</th>
+                                                    <th>N° Cédula</th>
+                                                    <th>N° Licencia</th>
+                                                    <th>Vigencia</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td class="fw-bold">Conductor 1</td>
+                                                    <td t-out="fuec.driver_1_id.name or ''"/>
+                                                    <td t-out="fuec.driver_1_id.vat or ''"/>
+                                                    <td t-out="fuec.expediente_id.driver_1_license_number or ''"/>
+                                                    <td t-out="fuec.expediente_id.driver_1_license_expiration.strftime('%d-%m-%Y') if fuec.expediente_id.driver_1_license_expiration else ''"/>
+                                                </tr>
+                                                <tr t-if="fuec.driver_2_id">
+                                                    <td class="fw-bold">Conductor 2</td>
+                                                    <td t-out="fuec.driver_2_id.name or ''"/>
+                                                    <td t-out="fuec.driver_2_id.vat or ''"/>
+                                                    <td t-out="fuec.expediente_id.driver_2_license_number or ''"/>
+                                                    <td t-out="fuec.expediente_id.driver_2_license_expiration.strftime('%d-%m-%Y') if fuec.expediente_id.driver_2_license_expiration else ''"/>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="card-footer bg-light text-muted small text-center py-2">
+                                Documento electrónico verificado conforme a la Ley 527 de 1999.
+                                <span t-if="company.phone"> Línea de verificación: <span t-out="company.phone"/></span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

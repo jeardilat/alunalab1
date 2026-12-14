@@ -1,0 +1,391 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- A. INFORME PDF EJECUTIVO VERTICAL (PARA EL PANEL DE CONTROL)        -->
+    <!-- =================================================================== -->
+    <record id="paperformat_vencimientos_portrait" model="report.paperformat">
+        <field name="name">Vencimientos Ejecutivo Vertical (Carta)</field>
+        <field name="default" eval="False"/>
+        <field name="format">Letter</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">32</field>
+        <field name="margin_bottom">14</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">28</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="action_report_vencimientos_ejecutivo" model="ir.actions.report">
+        <field name="name">Informe Ejecutivo de Vencimientos (PDF)</field>
+        <field name="model">gestion.vencimientos.item</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gestion_vencimientos.report_vencimientos_ejecutivo</field>
+        <field name="binding_model_id" ref="gestion_vencimientos.model_gestion_vencimientos_item"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="gestion_vencimientos.paperformat_vencimientos_portrait"/>
+        <field name="print_report_name">'Informe_Ejecutivo_Vencimientos'</field>
+    </record>
+
+    <template id="report_vencimientos_ejecutivo">
+        <t t-call="web.basic_layout">
+            <div class="header" style="font-family: Arial, Helvetica, sans-serif; font-size: 11px;">
+                <div class="text-end" style="color: #475569; margin-bottom: 2px;">
+                    <strong>Fecha de corte:</strong> <span t-out="today_long"/>
+                </div>
+                <div class="text-center" style="margin-bottom: 6px;">
+                    <h4 style="margin: 0; font-size: 16px; color: #0f172a;">
+                        <strong t-out="company.name or 'SERVITRAVEL GROUP SAS'"/>
+                    </h4>
+                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #334155;" t-out="report_subtitle"/>
+                </div>
+                <div class="text-center" style="font-size: 9.5px;">
+                    <strong>Convenciones:</strong>
+                    <span style="background-color: #DC3545; color: #ffffff; padding: 2px 6px; border-radius: 4px; margin-left: 6px; font-weight: bold;">
+                        Vencido / Falta
+                    </span>
+                    <span style="background-color: #fdfd14; color: #000000; padding: 2px 6px; border-radius: 4px; margin-left: 6px; font-weight: bold;">
+                        Crítico 1–<t t-out="config['days_orange']"/> d
+                    </span>
+                    <span style="background-color: #d8b4fe; color: #3b0764; padding: 2px 6px; border-radius: 4px; margin-left: 6px; font-weight: bold;">
+                        Próximo ≤ <t t-out="config['days_purple']"/> d
+                    </span>
+                    <span style="background-color: #0bb819; color: #000000; padding: 2px 6px; border-radius: 4px; margin-left: 6px; font-weight: bold;">
+                        Por Renovar ≤ <t t-out="config['days_green']"/> d
+                    </span>
+                    <span style="background-color: #f1f5f9; color: #334155; padding: 2px 6px; border-radius: 4px; margin-left: 6px; border: 1px solid #cbd5e1;">
+                        Al Día &gt; <t t-out="config['days_green']"/> d
+                    </span>
+                </div>
+            </div>
+
+            <div class="footer" style="font-family: Arial, Helvetica, sans-serif; font-size: 10px; color: #64748b;">
+                <div class="text-end">
+                    Página <span class="page"/> / <span class="topage"/>
+                </div>
+            </div>
+
+            <t t-if="not groups">
+                <div class="page" style="font-family: Arial, Helvetica, sans-serif;">
+                    <div class="text-center" style="padding: 40px; color: #64748b; font-size: 13px;">
+                        No hay registros visibles para generar el informe.
+                    </div>
+                </div>
+            </t>
+
+            <t t-foreach="groups" t-as="grp">
+                <div class="page"
+                     t-attf-style="font-family: Arial, Helvetica, sans-serif; page-break-after: #{'auto' if grp_last else 'always'};">
+
+                    <t t-if="grp_first">
+                        <table style="width: 100%; border-collapse: separate; border-spacing: 6px 0; margin: 0 -6px 12px -6px;">
+                            <tr>
+                                <td style="width: 16.6%; background-color: #f8fafc; border: 1px solid #cbd5e1; border-top: 3px solid #334155; border-radius: 6px; padding: 6px 8px; text-align: center;">
+                                    <div style="font-size: 8px; font-weight: bold; color: #475569;">TOTAL DOCS</div>
+                                    <div style="font-size: 15px; font-weight: bold; color: #0f172a;" t-out="kpi['total']"/>
+                                </td>
+                                <td style="width: 16.6%; background-color: #fef2f2; border: 1px solid #fca5a5; border-top: 3px solid #dc2626; border-radius: 6px; padding: 6px 8px; text-align: center;">
+                                    <div style="font-size: 8px; font-weight: bold; color: #991b1b;">VENCIDO / FALTA</div>
+                                    <div style="font-size: 15px; font-weight: bold; color: #dc2626;" t-out="kpi['rojo']"/>
+                                </td>
+                                <td style="width: 16.6%; background-color: #fffbeb; border: 1px solid #fde047; border-top: 3px solid #ca8a04; border-radius: 6px; padding: 6px 8px; text-align: center;">
+                                    <div style="font-size: 8px; font-weight: bold; color: #854d0e;">CRÍTICOS</div>
+                                    <div style="font-size: 15px; font-weight: bold; color: #a16207;" t-out="kpi['naranja']"/>
+                                </td>
+                                <td style="width: 16.6%; background-color: #faf5ff; border: 1px solid #d8b4fe; border-top: 3px solid #7c3aed; border-radius: 6px; padding: 6px 8px; text-align: center;">
+                                    <div style="font-size: 8px; font-weight: bold; color: #5b21b6;">PRÓXIMOS</div>
+                                    <div style="font-size: 15px; font-weight: bold; color: #7c3aed;" t-out="kpi['morado']"/>
+                                </td>
+                                <td style="width: 16.6%; background-color: #f0fdf4; border: 1px solid #86efac; border-top: 3px solid #16a34a; border-radius: 6px; padding: 6px 8px; text-align: center;">
+                                    <div style="font-size: 8px; font-weight: bold; color: #166534;">POR RENOVAR</div>
+                                    <div style="font-size: 15px; font-weight: bold; color: #15803d;" t-out="kpi['verde']"/>
+                                </td>
+                                <td style="width: 16.6%; background-color: #f0f9ff; border: 1px solid #bae6fd; border-top: 3px solid #0284c7; border-radius: 6px; padding: 6px 8px; text-align: center;">
+                                    <div style="font-size: 8px; font-weight: bold; color: #075985;">AL DÍA</div>
+                                    <div style="font-size: 15px; font-weight: bold; color: #0284c7;" t-out="kpi['gris']"/>
+                                </td>
+                            </tr>
+                        </table>
+                    </t>
+
+                    <table class="table table-sm o_main_table table-bordered"
+                           style="width: 100%; border-collapse: collapse; margin-bottom: 0;">
+                        <thead class="o_repeat_table_header">
+                            <tr>
+                                <th colspan="6"
+                                    style="text-align: left; padding: 7px 8px; background-color: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; font-size: 11px;">
+                                    <strong>Proyecto:</strong> <span t-out="grp['project']"/>
+                                    <strong style="margin-left: 18px;">Supervisor:</strong> <span t-out="grp['supervisor']"/>
+                                    <span style="float: right; font-weight: normal; font-size: 10px; color: #334155;">
+                                        Docs: <strong t-out="len(grp['rows'])"/>
+                                        <t t-if="grp['rojo_count']">
+                                            · <span style="color: #dc2626; font-weight: bold;">Vencidos/Falta: <t t-out="grp['rojo_count']"/></span>
+                                        </t>
+                                        <t t-if="grp['naranja_count']">
+                                            · <span style="color: #c2410c; font-weight: bold;">Críticos: <t t-out="grp['naranja_count']"/></span>
+                                        </t>
+                                    </span>
+                                </th>
+                            </tr>
+                            <tr style="background-color: #e2e8f0; font-size: 10px;">
+                                <th class="text-start" style="width: 22%; padding: 6px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;">
+                                    <strong><t t-if="is_vehicles">PLACA / CLASE</t><t t-else="">PLACA / CONTACTO</t></strong>
+                                </th>
+                                <th class="text-start" style="width: 18%; padding: 6px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;">
+                                    <strong>DOCUMENTO</strong>
+                                </th>
+                                <th class="text-center" style="width: 13%; padding: 6px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;">
+                                    <strong>VENCIMIENTO</strong>
+                                </th>
+                                <th class="text-center" style="width: 14%; padding: 6px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;">
+                                    <strong>DETALLE</strong>
+                                </th>
+                                <th class="text-center" style="width: 14%; padding: 6px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;">
+                                    <strong>SEMÁFORO</strong>
+                                </th>
+                                <th class="text-start" style="width: 19%; padding: 6px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;">
+                                    <strong>REFERENCIA</strong>
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <t t-foreach="grp['rows']" t-as="row">
+                                <tr style="font-size: 10px;">
+                                    <td style="padding: 5px 6px; vertical-align: middle;">
+                                        <div style="font-weight: bold; color: #111827;" t-out="row['subject_name']"/>
+                                        <div t-if="row['subject_subtitle']" style="font-size: 8.5px; color: #64748b;" t-out="row['subject_subtitle']"/>
+                                    </td>
+                                    <td style="padding: 5px 6px; vertical-align: middle; font-weight: bold; color: #1e293b;">
+                                        <span t-out="row['doc_name']"/>
+                                    </td>
+                                    <td class="text-center" style="padding: 5px 6px; vertical-align: middle; white-space: nowrap; color: #111827;">
+                                        <span t-out="row['date_text']"/>
+                                    </td>
+                                    <td class="text-center" style="padding: 5px 6px; vertical-align: middle; white-space: nowrap; color: #334155;">
+                                        <span t-out="row['status_detail']"/>
+                                    </td>
+                                    <td class="text-center" style="padding: 5px 6px; vertical-align: middle; white-space: nowrap;">
+                                        <t t-if="row['semaphore'] == 'rojo'">
+                                            <span style="background-color: #DC3545; color: #ffffff; padding: 2px 7px; border-radius: 4px; font-weight: bold; font-size: 9px;"
+                                                  t-out="row['semaphore_label']"/>
+                                        </t>
+                                        <t t-elif="row['semaphore'] == 'naranja'">
+                                            <span style="background-color: #fdfd14; color: #000000; padding: 2px 7px; border-radius: 4px; font-weight: bold; font-size: 9px;"
+                                                  t-out="row['semaphore_label']"/>
+                                        </t>
+                                        <t t-elif="row['semaphore'] == 'morado'">
+                                            <span style="background-color: #d8b4fe; color: #3b0764; padding: 2px 7px; border-radius: 4px; font-weight: bold; font-size: 9px;"
+                                                  t-out="row['semaphore_label']"/>
+                                        </t>
+                                        <t t-elif="row['semaphore'] == 'verde'">
+                                            <span style="background-color: #0bb819; color: #000000; padding: 2px 7px; border-radius: 4px; font-weight: bold; font-size: 9px;"
+                                                  t-out="row['semaphore_label']"/>
+                                        </t>
+                                        <t t-else="">
+                                            <span style="background-color: #f1f5f9; color: #334155; padding: 2px 7px; border-radius: 4px; font-size: 9px; border: 1px solid #cbd5e1;"
+                                                  t-out="row['semaphore_label']"/>
+                                        </t>
+                                    </td>
+                                    <td style="padding: 5px 6px; vertical-align: middle; color: #334155;">
+                                        <span t-out="row['secondary_info']"/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- =================================================================== -->
+    <!-- B. REPORTE PDF HORIZONTAL CONSERVADO (PARA EL TABLERO COMPLETO JS)  -->
+    <!-- =================================================================== -->
+    <record id="paperformat_vencimientos_landscape" model="report.paperformat">
+        <field name="name">Vencimientos Horizontal (Carta)</field>
+        <field name="default" eval="False"/>
+        <field name="format">Letter</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">36</field>
+        <field name="margin_bottom">14</field>
+        <field name="margin_left">5</field>
+        <field name="margin_right">5</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">32</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_vencimientos_matrix" model="ir.actions.report">
+        <field name="name">Informe Matriz de Vencimientos (PDF)</field>
+        <field name="model">res.company</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gestion_vencimientos.report_vencimientos_matrix</field>
+        <field name="paperformat_id" ref="gestion_vencimientos.paperformat_vencimientos_landscape"/>
+        <field name="print_report_name">'Informe_Matriz_Vencimientos'</field>
+    </record>
+
+    <template id="report_vencimientos_matrix">
+        <t t-call="web.basic_layout">
+            <div class="header" style="font-family: Arial, Helvetica, sans-serif; font-size: 11px;">
+                <div class="text-end" style="margin-bottom: 2px;">
+                    <strong>Documentos vencidos al:</strong>
+                    <span t-out="today_long"/>
+                </div>
+                <div class="text-center" style="margin-bottom: 6px;">
+                    <h4 style="margin: 0; font-size: 15px;">
+                        <strong t-out="company.name or 'SERVITRAVEL GROUP SAS'"/>
+                    </h4>
+                    <p style="margin: 2px 0 0 0; font-size: 12px;" t-out="report_subtitle"/>
+                </div>
+                <div class="text-center" style="font-size: 10px;">
+                    <strong>Convenciones:</strong>
+                    <span style="background-color: #DC3545; color: #ffffff; padding: 2px 6px; border-radius: 4px; margin-left: 8px; font-weight: bold;">
+                        Vencidos / Falta
+                    </span>
+                    <span style="background-color: #fdfd14; color: #000000; padding: 2px 6px; border-radius: 4px; margin-left: 8px; font-weight: bold;">
+                        1–<t t-out="config['days_orange']"/> días
+                    </span>
+                    <span style="background-color: #d8b4fe; color: #3b0764; padding: 2px 6px; border-radius: 4px; margin-left: 8px; font-weight: bold;">
+                        ≤ <t t-out="config['days_purple']"/> días
+                    </span>
+                    <span style="background-color: #0bb819; color: #000000; padding: 2px 6px; border-radius: 4px; margin-left: 8px; font-weight: bold;">
+                        ≤ <t t-out="config['days_green']"/> días
+                    </span>
+                    <span style="background-color: #e9ecef; color: #6c757d; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">
+                        No Aplica
+                    </span>
+                </div>
+            </div>
+
+            <div class="footer" style="font-family: Arial, Helvetica, sans-serif; font-size: 10px;">
+                <div class="text-end">
+                    <ul class="list-inline" style="margin: 0;">
+                        <li class="list-inline-item">
+                            Página <span class="page"/> / <span class="topage"/>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <t t-if="not groups">
+                <div class="page">
+                    <div class="text-center" style="padding: 40px; color: #6c757d; font-size: 13px;">
+                        No se encontraron registros para los filtros seleccionados en el tablero.
+                    </div>
+                </div>
+            </t>
+
+            <t t-foreach="groups" t-as="grp">
+                <div class="page"
+                     t-attf-style="font-family: Arial, Helvetica, sans-serif; page-break-after: #{'auto' if grp_last else 'always'};">
+
+                    <table class="table table-sm o_main_table table-bordered"
+                           style="width: 100%; border-collapse: collapse; margin-bottom: 0;">
+                        <thead class="o_repeat_table_header">
+                            <tr>
+                                <th t-att-colspan="total_colspan"
+                                    style="text-align: left; padding: 5px 6px; border: 1px solid #cbd5e1; background-color: #f8fafc; color: #0f172a; font-size: 11px;">
+                                    <strong>Supervisor:</strong>
+                                    <span t-out="grp['supervisor']"/>
+                                    <strong style="margin-left: 20px;">Proyecto:</strong>
+                                    <span t-out="grp['project']"/>
+                                    <span style="float: right; color: #4b5563; font-weight: normal;">
+                                        Total registros: <strong t-out="len(grp['rows'])"/>
+                                    </span>
+                                </th>
+                            </tr>
+
+                            <tr style="background-color: #e2e8f0; font-size: 9px;">
+                                <t t-if="is_vehicles">
+                                    <th class="text-start" style="padding: 5px 4px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;"><strong>PLACA</strong></th>
+                                    <th class="text-start" style="padding: 5px 4px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;"><strong>CATEGORÍA</strong></th>
+                                    <th class="text-start" style="padding: 5px 4px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;"><strong>CLASE</strong></th>
+                                </t>
+                                <t t-else="">
+                                    <th class="text-start" style="padding: 5px 4px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;"><strong>CONTACTO</strong></th>
+                                    <th class="text-start" style="padding: 5px 4px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;"><strong>IDENTIFICACIÓN</strong></th>
+                                    <th class="text-start" style="padding: 5px 4px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;"><strong>CELULAR</strong></th>
+                                    <th class="text-start" style="padding: 5px 4px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;"><strong>ROL</strong></th>
+                                    <th class="text-start" style="padding: 5px 4px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8;"><strong>PLACA</strong></th>
+                                </t>
+
+                                <t t-foreach="columns" t-as="col">
+                                    <th class="text-center"
+                                        style="padding: 5px 4px; background-color: #e2e8f0; color: #0f172a; border-bottom: 2px solid #94a3b8; white-space: nowrap;">
+                                        <strong t-out="col['label']"/>
+                                    </th>
+                                </t>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <t t-foreach="grp['rows']" t-as="row">
+                                <tr>
+                                    <t t-if="is_vehicles">
+                                        <td style="font-size: 9px; font-weight: bold; color: #111827; white-space: nowrap; padding: 3px 4px;">
+                                            <span t-out="row['primary_label']"/>
+                                        </td>
+                                        <td style="font-size: 8px; color: #1f2937; white-space: nowrap; padding: 3px 4px;">
+                                            <span t-out="row['category'] or '—'"/>
+                                        </td>
+                                        <td style="font-size: 8px; color: #1f2937; white-space: nowrap; padding: 3px 4px;">
+                                            <span t-out="row['vehicle_class'] or '—'"/>
+                                        </td>
+                                    </t>
+                                    <t t-else="">
+                                        <td style="font-size: 9px; font-weight: bold; color: #111827; white-space: nowrap; padding: 3px 4px;">
+                                            <span t-out="row['primary_label']"/>
+                                        </td>
+                                        <td style="font-size: 8px; color: #1f2937; white-space: nowrap; padding: 3px 4px;">
+                                            <span t-out="row['vat'] or '—'"/>
+                                        </td>
+                                        <td style="font-size: 8px; color: #1f2937; white-space: nowrap; padding: 3px 4px;">
+                                            <span t-out="row['phone'] or '—'"/>
+                                        </td>
+                                        <td style="font-size: 8px; color: #1f2937; white-space: nowrap; padding: 3px 4px;">
+                                            <span t-out="row['role'] or '—'"/>
+                                        </td>
+                                        <td style="font-size: 8px; font-weight: bold; color: #111827; white-space: nowrap; padding: 3px 4px;">
+                                            <span t-out="row['plate'] or '—'"/>
+                                        </td>
+                                    </t>
+
+                                    <t t-foreach="columns" t-as="col">
+                                        <t t-set="cell" t-value="row['cells'].get(col['key'], {'text': 'No Aplica', 'color': 'no_aplica'})"/>
+                                        <td class="text-center" style="font-size: 8px; white-space: nowrap; padding: 3px 3px;">
+                                            <t t-if="cell['color'] == 'no_aplica'">
+                                                <span style="background-color: #e9ecef; color: #6c757d; padding: 2px 4px; border-radius: 4px;"
+                                                      t-out="cell['text']"/>
+                                            </t>
+                                            <t t-elif="cell['color'] == 'rojo'">
+                                                <span style="background-color: #DC3545; color: #ffffff; padding: 2px 4px; border-radius: 4px; font-weight: bold;"
+                                                      t-out="cell['text']"/>
+                                            </t>
+                                            <t t-elif="cell['color'] == 'naranja'">
+                                                <span style="background-color: #fdfd14; color: #000000; padding: 2px 4px; border-radius: 4px; font-weight: bold;"
+                                                      t-out="cell['text']"/>
+                                            </t>
+                                            <t t-elif="cell['color'] == 'morado'">
+                                                <span style="background-color: #d8b4fe; color: #3b0764; padding: 2px 4px; border-radius: 4px; font-weight: bold;"
+                                                      t-out="cell['text']"/>
+                                            </t>
+                                            <t t-elif="cell['color'] == 'verde'">
+                                                <span style="background-color: #0bb819; color: #000000; padding: 2px 4px; border-radius: 4px;"
+                                                      t-out="cell['text']"/>
+                                            </t>
+                                            <t t-else="">
+                                                <span t-out="cell['text']"/>
+                                            </t>
+                                        </td>
+                                    </t>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

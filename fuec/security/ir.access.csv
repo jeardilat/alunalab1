@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_fuec_fuec_user,fuec.fuec.user,fuec.fuec,base.group_user,crud,
+access_fuec_contract_type_user,fuec.contract.type.user,fuec.contract.type,base.group_user,crud,

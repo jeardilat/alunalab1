@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="gestion_vencimientos.VencimientosDashboard">
+        <div class="gv_dash_root">
+            <!-- 1. ENCABEZADO SUPERIOR: TÍTULO, PESTAÑAS Y BOTONES -->
+            <div class="gv_dash_header">
+                <div class="gv_dash_title_group">
+                    <h2 class="gv_dash_title">
+                        <i class="fa fa-calendar-check-o me-2"/>
+                        <span>Centro de Vencimientos</span>
+                    </h2>
+                    <span class="gv_dash_date_pill" t-if="this.state.today">
+                        Corte: <t t-out="this.state.today"/>
+                    </span>
+                </div>
+
+                <div class="gv_dash_tabs">
+                    <button type="button"
+                            class="gv_tab_btn"
+                            t-att-class="{ 'is_active': this.isVehiclesTab }"
+                            t-on-click="() => this.setTab('vehicles')">
+                        <i class="fa fa-car me-1"/>
+                        <span>Vehículos</span>
+                        <span class="gv_tab_count"><t t-out="this.vehiclesTotalCount"/></span>
+                    </button>
+                    <button type="button"
+                            class="gv_tab_btn"
+                            t-att-class="{ 'is_active': !this.isVehiclesTab }"
+                            t-on-click="() => this.setTab('contacts')">
+                        <i class="fa fa-id-card-o me-1"/>
+                        <span>Contactos y Conductores</span>
+                        <span class="gv_tab_count"><t t-out="this.contactsTotalCount"/></span>
+                    </button>
+                </div>
+
+                <div class="gv_dash_actions">
+                    <button type="button"
+                            class="btn btn-sm"
+                            t-att-class="this.state.onlyActive ? 'btn-primary' : 'btn-outline-secondary'"
+                            t-on-click="() => this.onToggleOnlyActive()"
+                            title="Alternar entre solo registros Activos o Todos">
+                        <i t-att-class="this.state.onlyActive ? 'fa fa-check-square-o me-1' : 'fa fa-square-o me-1'"/>
+                        <span>Solo Activos</span>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            t-on-click="() => this.loadData()">
+                        <i class="fa fa-refresh me-1"/>
+                        <span>Actualizar</span>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-danger"
+                            t-att-disabled="this.state.printingPdf"
+                            t-on-click="() => this.exportPdf()">
+                        <i t-att-class="this.state.printingPdf ? 'fa fa-spinner fa-spin me-1' : 'fa fa-file-pdf-o me-1'"/>
+                        <t t-if="this.state.printingPdf">Generando PDF...</t>
+                        <t t-else="">Exportar PDF</t>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-success"
+                            t-on-click="() => this.exportCsv()">
+                        <i class="fa fa-file-excel-o me-1"/>
+                        <span>Exportar Excel</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. TARJETAS KPI SEMÁFORO CLICABLES -->
+            <div class="gv_dash_kpis">
+                <div class="gv_dash_kpi_card gv_kpi_total"
+                     t-att-class="{ 'is_active': this.state.statusFilter === 'all' }"
+                     t-on-click="() => this.onKpiClick('all')">
+                    <div class="gv_dash_kpi_label">Total Visible</div>
+                    <div class="gv_dash_kpi_val"><t t-out="this.kpiSummary.total"/></div>
+                </div>
+
+                <div class="gv_dash_kpi_card gv_kpi_rojo"
+                     t-att-class="{ 'is_active': this.state.statusFilter === 'rojo' }"
+                     t-on-click="() => this.onKpiClick('rojo')">
+                    <div class="gv_dash_kpi_label">Vencidos / Falta</div>
+                    <div class="gv_dash_kpi_val"><t t-out="this.kpiSummary.rojo"/></div>
+                </div>
+
+                <div class="gv_dash_kpi_card gv_kpi_naranja"
+                     t-att-class="{ 'is_active': this.state.statusFilter === 'naranja' }"
+                     t-on-click="() => this.onKpiClick('naranja')">
+                    <div class="gv_dash_kpi_label">Críticos (1–<t t-out="this.state.config.days_orange"/> d)</div>
+                    <div class="gv_dash_kpi_val"><t t-out="this.kpiSummary.naranja"/></div>
+                </div>
+
+                <div class="gv_dash_kpi_card gv_kpi_morado"
+                     t-att-class="{ 'is_active': this.state.statusFilter === 'morado' }"
+                     t-on-click="() => this.onKpiClick('morado')">
+                    <div class="gv_dash_kpi_label">Próximos (≤ <t t-out="this.state.config.days_purple"/> d)</div>
+                    <div class="gv_dash_kpi_val"><t t-out="this.kpiSummary.morado"/></div>
+                </div>
+
+                <div class="gv_dash_kpi_card gv_kpi_verde"
+                     t-att-class="{ 'is_active': this.state.statusFilter === 'verde' }"
+                     t-on-click="() => this.onKpiClick('verde')">
+                    <div class="gv_dash_kpi_label">Por Renovar (≤ <t t-out="this.state.config.days_green"/> d)</div>
+                    <div class="gv_dash_kpi_val"><t t-out="this.kpiSummary.verde"/></div>
+                </div>
+
+                <div class="gv_dash_kpi_card gv_kpi_aldia"
+                     t-att-class="{ 'is_active': this.state.statusFilter === 'al_dia' }"
+                     t-on-click="() => this.onKpiClick('al_dia')">
+                    <div class="gv_dash_kpi_label">Al Día (&gt; <t t-out="this.state.config.days_green"/> d)</div>
+                    <div class="gv_dash_kpi_val"><t t-out="this.kpiSummary.alDia"/></div>
+                </div>
+            </div>
+
+            <!-- 3. BARRA DE BÚSQUEDA, FILTROS Y SELECTOR DE DOCUMENTOS CON CASILLAS -->
+            <div class="gv_dash_filters">
+                <div class="gv_search_box">
+                    <i class="fa fa-search gv_search_icon"/>
+                    <input type="text"
+                           class="form-control form-control-sm gv_search_input"
+                           t-att-placeholder="this.isVehiclesTab ? 'Buscar por placa, conductor, clase...' : 'Buscar por nombre, cédula, celular o placa...'"
+                           t-att-value="this.state.searchQuery"
+                           t-on-input="(ev) => this.onSearchInput(ev)"/>
+                </div>
+
+                <!-- Selector de documentos con casillas (Todos marcados por defecto) -->
+                <div class="gv_doc_dropdown_wrap">
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary gv_doc_dropdown_btn"
+                            t-on-click="(ev) => this.toggleDropdown(ev)">
+                        <i class="fa fa-filter me-1"/>
+                        <span><t t-out="this.docsButtonLabel"/></span>
+                        <i class="fa fa-caret-down ms-2"/>
+                    </button>
+
+                    <div class="gv_doc_dropdown_menu"
+                         t-if="this.state.dropdownOpen"
+                         t-on-click.stop="">
+                        <label class="gv_doc_check_item gv_doc_check_all">
+                            <input type="checkbox"
+                                   t-att-checked="this.allDocsSelected"
+                                   t-on-change="() => this.toggleAllDocs()"/>
+                            <strong>Todos los documentos</strong>
+                        </label>
+                        <div class="gv_doc_check_divider"/>
+                        <div class="gv_doc_check_list">
+                            <t t-foreach="this.allCurrentColumns" t-as="col" t-key="col.key">
+                                <label class="gv_doc_check_item" t-att-title="col.full_name">
+                                    <input type="checkbox"
+                                           t-att-checked="this.currentSelectedMap[col.key] !== false"
+                                           t-on-change="() => this.toggleSingleDoc(col.key)"/>
+                                    <span><t t-out="col.label"/></span>
+                                </label>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <select class="form-select form-select-sm gv_filter_select"
+                        t-att-value="this.state.projectFilter"
+                        t-on-change="(ev) => this.onProjectChange(ev)">
+                    <option value="">Todos los Proyectos</option>
+                    <t t-foreach="this.currentSection.projects || []" t-as="proj" t-key="proj">
+                        <option t-att-value="proj" t-att-selected="this.state.projectFilter === proj">
+                            <t t-out="proj"/>
+                        </option>
+                    </t>
+                </select>
+
+                <select class="form-select form-select-sm gv_filter_select"
+                        t-att-value="this.state.supervisorFilter"
+                        t-on-change="(ev) => this.onSupervisorChange(ev)">
+                    <option value="">Todos los Supervisores</option>
+                    <t t-foreach="this.currentSection.supervisors || []" t-as="sup" t-key="sup">
+                        <option t-att-value="sup" t-att-selected="this.state.supervisorFilter === sup">
+                            <t t-out="sup"/>
+                        </option>
+                    </t>
+                </select>
+
+                <select class="form-select form-select-sm gv_filter_select"
+                        t-if="!this.isVehiclesTab"
+                        t-att-value="this.state.roleFilter"
+                        t-on-change="(ev) => this.onRoleChange(ev)">
+                    <option value="">Todos los Roles</option>
+                    <t t-foreach="this.currentSection.roles || []" t-as="rol" t-key="rol">
+                        <option t-att-value="rol" t-att-selected="this.state.roleFilter === rol">
+                            <t t-out="rol"/>
+                        </option>
+                    </t>
+                </select>
+
+                <button type="button"
+                        class="btn btn-sm btn-link text-decoration-none"
+                        t-if="this.hasActiveFilters"
+                        t-on-click="() => this.clearFilters()">
+                    <i class="fa fa-times me-1"/>Limpiar filtros
+                </button>
+            </div>
+
+            <!-- 4. MATRIZ SEMÁFORO CON ENCABEZADO Y PRIMERA COLUMNA FIJOS -->
+            <div class="gv_matrix_wrapper">
+                <div class="gv_loading_state" t-if="this.state.loading">
+                    <i class="fa fa-spinner fa-spin me-2"/>Cargando matriz de vencimientos...
+                </div>
+
+                <div class="gv_empty_state" t-elif="!this.visibleRows.length">
+                    <i class="fa fa-check-circle fa-2x mb-2 text-muted"/>
+                    <div>No hay registros que coincidan con los filtros seleccionados.</div>
+                </div>
+
+                <table class="gv_matrix_table" t-else="">
+                    <thead>
+                        <tr>
+                            <th class="gv_sticky_col">
+                                <t t-if="this.isVehiclesTab">PLACA</t>
+                                <t t-else="">CONTACTO</t>
+                            </th>
+                            <th>ESTADO</th>
+
+                            <t t-if="this.isVehiclesTab">
+                                <th>CATEGORÍA</th>
+                                <th>CLASE</th>
+                            </t>
+                            <t t-else="">
+                                <th>IDENTIFICACIÓN</th>
+                                <th>CELULAR</th>
+                                <th>ROL</th>
+                                <th>PLACA</th>
+                            </t>
+
+                            <t t-foreach="this.currentColumns" t-as="col" t-key="col.key">
+                                <th class="text-center" t-att-title="col.full_name">
+                                    <t t-out="col.label"/>
+                                </th>
+                            </t>
+
+                            <th>PROYECTO</th>
+                            <th>SUPERVISOR</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <t t-foreach="this.visibleRows" t-as="row" t-key="row.id">
+                            <tr class="gv_matrix_row">
+                                <td class="gv_sticky_col gv_primary_cell"
+                                    t-on-click="() => this.openRecord(row)"
+                                    title="Haz clic para abrir el expediente completo">
+                                    <span class="gv_primary_link"><t t-out="row.primary_label"/></span>
+                                </td>
+
+                                <td>
+                                    <span class="gv_state_pill"
+                                          t-att-class="row.state === 'activo' ? 'is_active_state' : 'is_inactive_state'">
+                                        <t t-out="row.state_label"/>
+                                    </span>
+                                </td>
+
+                                <t t-if="this.isVehiclesTab">
+                                    <td class="gv_meta_cell"><t t-out="row.category || '—'"/></td>
+                                    <td class="gv_meta_cell"><t t-out="row.vehicle_class || '—'"/></td>
+                                </t>
+                                <t t-else="">
+                                    <td class="gv_meta_cell"><t t-out="row.vat || '—'"/></td>
+                                    <td class="gv_meta_cell"><t t-out="row.phone || '—'"/></td>
+                                    <td class="gv_meta_cell"><t t-out="row.role || '—'"/></td>
+                                    <td class="gv_meta_cell fw-bold"><t t-out="row.plate || '—'"/></td>
+                                </t>
+
+                                <t t-foreach="this.currentColumns" t-as="col" t-key="col.key">
+                                    <t t-set="cell" t-value="this.getCell(row, col.key)"/>
+                                    <td class="text-center gv_date_cell"
+                                        t-on-click="() => this.openRecord(row)"
+                                        t-att-title="cell.tooltip">
+                                        <span class="gv_sem_badge" t-att-class="this.getBadgeClass(cell.color)">
+                                            <t t-out="cell.text"/>
+                                        </span>
+                                    </td>
+                                </t>
+
+                                <td class="gv_meta_cell"><t t-out="row.project || '—'"/></td>
+                                <td class="gv_meta_cell"><t t-out="row.supervisor || '—'"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 5. LEYENDA INFERIOR DEL SEMÁFORO -->
+            <div class="gv_dash_legend">
+                <span class="gv_legend_item"><span class="gv_sem_badge gv_badge_rojo">Rojo</span> Vencido / Falta</span>
+                <span class="gv_legend_item"><span class="gv_sem_badge gv_badge_naranja">Naranja</span> 1–<t t-out="this.state.config.days_orange"/> días</span>
+                <span class="gv_legend_item"><span class="gv_sem_badge gv_badge_morado">Morado</span> ≤ <t t-out="this.state.config.days_purple"/> días</span>
+                <span class="gv_legend_item"><span class="gv_sem_badge gv_badge_verde">Verde</span> ≤ <t t-out="this.state.config.days_green"/> días</span>
+                <span class="gv_legend_item"><span class="gv_sem_badge gv_badge_gris">Al día</span> &gt; <t t-out="this.state.config.days_green"/> días</span>
+                <span class="gv_legend_item"><span class="gv_sem_badge gv_badge_na">No Aplica</span> Sin obligación</span>
+                <span class="ms-auto text-muted small">Haz clic en cualquier fila o fecha para abrir la ficha y actualizarla.</span>
+            </div>
+        </div>
+    </t>
+</templates>
