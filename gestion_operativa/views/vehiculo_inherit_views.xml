@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_gestion_vehiculo_form_preoperacional" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.form.preoperacional</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="inherit_id" ref="gestion_vehiculos.view_gestion_vehiculo_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_preoperacionales"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-check-square-o">
+                    <field name="preoperacional_count" widget="statinfo" string="Preoperacionales"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='drivers_notes_tab']" position="inside">
+                <group string="Enlace / QR para Preoperacional Móvil">
+                    <field name="preoperacional_qr_url" widget="CopyClipboardChar" readonly="1"/>
+                    <field name="last_preoperacional_state" widget="badge"
+                           decoration-success="last_preoperacional_state in ('apto', 'resuelto')"
+                           decoration-warning="last_preoperacional_state == 'con_novedad'"
+                           decoration-danger="last_preoperacional_state == 'no_apto'"
+                           invisible="not last_preoperacional_id"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

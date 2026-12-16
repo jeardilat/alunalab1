@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_preoperacional_pdf" model="ir.actions.report">
+        <field name="name">Formato Preoperacional PDF</field>
+        <field name="model">gestion.preoperacional</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gestion_operativa.report_preoperacional_document</field>
+        <field name="print_report_name">'Preoperacional_%s_%s' % (object.license_plate or 'SINPLACA', object.inspection_date or '')</field>
+        <field name="binding_model_id" ref="model_gestion_preoperacional"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_preoperacional_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size:12px;">
+                        <h3 style="text-align:center; margin-bottom:10px;">
+                            INSPECCIÓN PREOPERACIONAL VEHICULAR — <t t-out="o.license_plate"/>
+                        </h3>
+
+                        <table class="table table-sm table-bordered" style="margin-bottom:12px;">
+                            <tr>
+                                <td><strong>Referencia:</strong> <t t-out="o.name"/></td>
+                                <td><strong>Fecha / Hora:</strong> <t t-out="o.inspection_date"/> <t t-out="o.inspection_time_str"/></td>
+                                <td><strong>Estado:</strong> <t t-out="dict(o._fields['state'].selection).get(o.state)"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Placa:</strong> <t t-out="o.license_plate"/></td>
+                                <td><strong>Conductor:</strong> <t t-out="o.driver_name"/> (<t t-out="o.driver_vat_input or ''"/>)</td>
+                                <td><strong>Kilometraje:</strong> <t t-out="int(o.kilometraje)"/> km</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Contrato:</strong> <t t-out="o.contrato_id.name or '—'"/></td>
+                                <td><strong>Supervisor:</strong> <t t-out="o.supervisor_id.name or '—'"/></td>
+                                <td><strong>Fallas / Alertas Docs:</strong> <t t-out="o.fail_count"/> / <t t-out="o.doc_alert_count"/></td>
+                            </tr>
+                        </table>
+
+                        <div t-if="o.doc_alert_summary" style="border:1px solid #d97706; background:#fffbeb; padding:8px; margin-bottom:10px; white-space:pre-line;">
+                            <strong>Advertencias Documentales (Vencimientos):</strong><br/>
+                            <t t-out="o.doc_alert_summary"/>
+                        </div>
+
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr style="background:#e2e8f0;">
+                                    <th>Grupo</th>
+                                    <th>Ítem Evaluado</th>
+                                    <th>Crítico</th>
+                                    <th>Resultado</th>
+                                    <th>Observación</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.linea_ids" t-as="line">
+                                    <td><t t-out="dict(line._fields['category'].selection).get(line.category)"/></td>
+                                    <td><t t-out="line.item_id.name"/></td>
+                                    <td><t t-if="line.is_critical">Sí</t><t t-else="">No</t></td>
+                                    <td>
+                                        <strong t-if="line.answer == 'no_cumple'" style="color:#dc2626;">NO CUMPLE</strong>
+                                        <span t-elif="line.answer == 'cumple'" style="color:#16a34a;">Cumple</span>
+                                        <span t-else="">N/A</span>
+                                    </td>
+                                    <td><t t-out="line.notes or ''"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div t-if="o.observations" style="margin-top:10px;">
+                            <strong>Observaciones del Conductor:</strong> <t t-out="o.observations"/>
+                        </div>
+                        <div t-if="o.resolution_notes" style="margin-top:8px;">
+                            <strong>Resolución del Supervisor (<t t-out="o.resolved_by_id.name or ''"/>):</strong> <t t-out="o.resolution_notes"/>
+                        </div>
+
+                        <div t-if="o.driver_signature" style="margin-top:16px;">
+                            <strong>Firma del Conductor:</strong><br/>
+                            <img t-att-src="image_data_uri(o.driver_signature)" style="max-height:90px; border-bottom:1px solid #000;"/>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

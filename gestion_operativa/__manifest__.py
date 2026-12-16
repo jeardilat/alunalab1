@@ -1,0 +1,32 @@
+# -*- coding: utf-8 -*-
+{
+    'name': 'Gestión Operativa (Preoperacional)',
+    'version': '20.0.1.0.0',
+    'summary': 'Inspección preoperacional móvil con QR por placa, envío diario WhatsApp, cruce documental en vivo, bloqueo FUEC y alertas internas',
+    'category': 'Operations/Fleet',
+    'author': 'Tu Empresa',
+    'depends': [
+        'base',
+        'mail',
+        'web',
+        'fleet',
+        'gestion_contratos',
+        'gestion_vehiculos',
+        'gestion_contactos',
+        'gestion_vencimientos',
+        'fuec',
+    ],
+    'data': [
+        'security/ir.access.csv',
+        'data/preoperacional_item_data.xml',
+        'data/ir_cron_data.xml',
+        'report/preoperacional_report.xml',
+        'views/preoperacional_views.xml',
+        'views/preoperacional_portal_templates.xml',
+        'views/vehiculo_inherit_views.xml',
+        'views/whatsapp_cron_views.xml',
+    ],
+    'installable': True,
+    'application': True,
+    'license': 'LGPL-3',
+}

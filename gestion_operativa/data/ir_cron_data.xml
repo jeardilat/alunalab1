@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- 1. Control diario de vehículos sin preoperacional -->
+        <record id="ir_cron_missing_daily_preoperacional" model="ir.cron">
+            <field name="name">Gestión Operativa: Control diario de vehículos sin preoperacional</field>
+            <field name="model_id" ref="model_gestion_preoperacional"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_check_missing_daily_preoperacional()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- 2. Envío automático diario del enlace preoperacional por WhatsApp -->
+        <record id="ir_cron_send_daily_whatsapp_preoperacional" model="ir.cron">
+            <field name="name">Gestión Operativa: Envío diario de enlace preoperacional por WhatsApp</field>
+            <field name="model_id" ref="model_gestion_preoperacional_wa_config"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_send_daily_preoperacional_links()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- Registro de configuración inicial listo para parametrizar -->
+        <record id="default_preoperacional_wa_config" model="gestion.preoperacional.wa.config">
+            <field name="name">Recordatorio Diario Preoperacional (Flota Activa)</field>
+            <field name="provider_type">manual_queue</field>
+            <field name="operating_days">all</field>
+            <field name="send_to_driver_2" eval="False"/>
+            <field name="skip_if_done_today" eval="True"/>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+access_gestion_preoperacional_item_user,gestion.preoperacional.item.user,gestion.preoperacional.item,base.group_user,crud,
+access_gestion_preoperacional_user,gestion.preoperacional.user,gestion.preoperacional,base.group_user,crud,
+access_gestion_preoperacional_linea_user,gestion.preoperacional.linea.user,gestion.preoperacional.linea,base.group_user,crud,
+access_gestion_preoperacional_wa_config_user,gestion.preoperacional.wa.config.user,gestion.preoperacional.wa.config,base.group_user,crud,
+access_gestion_preoperacional_wa_log_user,gestion.preoperacional.wa.log.user,gestion.preoperacional.wa.log,base.group_user,crud,

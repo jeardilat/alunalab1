@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. VISTAS PRINCIPALES: PREOPERACIONAL (gestion.preoperacional)      -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_preoperacional_list" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.list</field>
+        <field name="model">gestion.preoperacional</field>
+        <field name="arch" type="xml">
+            <list string="Inspecciones Preoperacionales"
+                  decoration-danger="state == 'no_apto'"
+                  decoration-warning="state == 'con_novedad'"
+                  decoration-success="state in ('apto', 'resuelto')">
+                <field name="inspection_date" string="Fecha"/>
+                <field name="inspection_time_str" string="Hora"/>
+                <field name="license_plate" class="fw-bold"/>
+                <field name="driver_name" string="Conductor"/>
+                <field name="contrato_id" optional="show"/>
+                <field name="supervisor_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="kilometraje"/>
+                <field name="fail_count" string="Fallas"/>
+                <field name="doc_alert_count" string="Docs. en Alerta"/>
+                <field name="state" widget="badge"
+                       decoration-success="state in ('apto', 'resuelto')"
+                       decoration-warning="state == 'con_novedad'"
+                       decoration-danger="state == 'no_apto'"/>
+                <field name="blocks_fuec" widget="boolean_toggle" readonly="1" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_preoperacional_kanban" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.kanban</field>
+        <field name="model">gestion.preoperacional</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" records_draggable="0">
+                <field name="license_plate"/>
+                <field name="driver_name"/>
+                <field name="inspection_date"/>
+                <field name="inspection_time_str"/>
+                <field name="contrato_id"/>
+                <field name="fail_count"/>
+                <field name="doc_alert_count"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="fs-5"><field name="license_plate"/></strong>
+                            <span class="badge text-bg-light">
+                                <field name="inspection_date"/> · <field name="inspection_time_str"/>
+                            </span>
+                        </div>
+                        <div class="text-muted small mb-2">
+                            <div><i class="fa fa-user me-1"/><field name="driver_name"/></div>
+                            <div t-if="record.contrato_id.raw_value">
+                                <i class="fa fa-briefcase me-1"/><field name="contrato_id"/>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <span t-if="record.fail_count.raw_value &gt; 0" class="badge text-bg-danger">
+                                <field name="fail_count"/> fallas
+                            </span>
+                            <span t-if="record.doc_alert_count.raw_value &gt; 0" class="badge text-bg-warning">
+                                <field name="doc_alert_count"/> docs alerta
+                            </span>
+                            <span t-if="record.fail_count.raw_value === 0 and record.doc_alert_count.raw_value === 0"
+                                  class="badge text-bg-success">
+                                Sin novedades
+                            </span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_gestion_preoperacional_form" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.form</field>
+        <field name="model">gestion.preoperacional</field>
+        <field name="arch" type="xml">
+            <form string="Inspección Preoperacional">
+                <header>
+                    <button name="action_supervisor_resolve"
+                            string="Marcar Novedad Resuelta / Habilitar FUEC"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state not in ('no_apto', 'con_novedad')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="apto,con_novedad,no_apto,resuelto"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_expediente"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-car"
+                                invisible="not expediente_id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Ver</span>
+                                <span class="o_stat_text">Expediente</span>
+                            </div>
+                        </button>
+                        <button name="action_open_contacto"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-id-card-o"
+                                invisible="not contacto_id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Ver</span>
+                                <span class="o_stat_text">Conductor</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="alert alert-danger mb-3" role="alert" invisible="state != 'no_apto'">
+                        <strong>VEHÍCULO NO APTO PARA OPERAR:</strong> Se reportaron fallas críticas. La generación de FUEC queda bloqueada hasta que el supervisor resuelva la novedad.
+                    </div>
+                    <div class="alert alert-warning mb-3" role="alert" invisible="doc_alert_count == 0">
+                        <strong>ADVERTENCIA DOCUMENTAL (CRUCE CON VENCIMIENTOS):</strong> Este vehículo o conductor presenta documentos vencidos o sin fecha. Revisa la pestaña de Resumen y Alertas.
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name" string="Referencia Preoperacional"/>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+
+                    <group>
+                        <group string="Vehículo y Operación">
+                            <field name="expediente_id" options="{'no_create': True}"/>
+                            <field name="license_plate"/>
+                            <field name="contrato_id"/>
+                            <field name="supervisor_id" widget="many2one_avatar_user"/>
+                            <field name="kilometraje"/>
+                            <field name="previous_odometer"/>
+                        </group>
+                        <group string="Conductor y Registro">
+                            <field name="contacto_id" options="{'no_create': True}"/>
+                            <field name="driver_vat_input"/>
+                            <field name="inspection_datetime"/>
+                            <field name="inspection_date"/>
+                            <field name="inspection_time_str"/>
+                            <field name="origin"/>
+                            <field name="blocks_fuec" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Lista de Verificación" name="checklist_tab">
+                            <field name="linea_ids">
+                                <list editable="bottom"
+                                      decoration-danger="answer == 'no_cumple' and is_critical"
+                                      decoration-warning="answer == 'no_cumple' and not is_critical"
+                                      decoration-muted="answer == 'na'">
+                                    <field name="category" readonly="1"/>
+                                    <field name="item_id" options="{'no_create': True}"/>
+                                    <field name="is_critical" string="Crítico" readonly="1"/>
+                                    <field name="answer" widget="badge"
+                                           decoration-success="answer == 'cumple'"
+                                           decoration-danger="answer == 'no_cumple'"
+                                           decoration-muted="answer == 'na'"/>
+                                    <field name="notes"/>
+                                    <field name="evidence_filename" column_invisible="1"/>
+                                    <field name="evidence_photo" filename="evidence_filename" widget="image" options="{'size': [60, 60]}"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Resumen de Fallas y Alertas Documentales" name="alerts_tab">
+                            <group>
+                                <group string="Fallas Reportadas en Checklist">
+                                    <field name="total_items" readonly="1"/>
+                                    <field name="fail_count" readonly="1"/>
+                                    <field name="critical_fail_count" readonly="1"/>
+                                    <field name="failed_items_summary" readonly="1"/>
+                                </group>
+                                <group string="Cruce Automático con Vencimientos">
+                                    <field name="doc_alert_count" readonly="1"/>
+                                    <field name="doc_alert_summary" readonly="1"/>
+                                </group>
+                            </group>
+                            <group string="Seguimiento del Supervisor" invisible="state == 'apto'">
+                                <field name="resolution_notes" placeholder="Describe la acción correctiva tomada para rehabilitar el vehículo..."/>
+                                <field name="resolved_by_id" invisible="not resolved_by_id"/>
+                                <field name="resolved_date" invisible="not resolved_date"/>
+                            </group>
+                        </page>
+
+                        <page string="Observaciones y Firma" name="signature_tab">
+                            <group>
+                                <field name="observations" placeholder="Observaciones generales del conductor..."/>
+                                <field name="driver_signature" widget="image" options="{'size': [260, 120]}"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gestion_preoperacional_search" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.search</field>
+        <field name="model">gestion.preoperacional</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Preoperacionales">
+                <field name="license_plate"/>
+                <field name="driver_name"/>
+                <field name="driver_vat_input"/>
+                <field name="contrato_id"/>
+                <field name="supervisor_id"/>
+                <separator/>
+                <filter string="No Aptos (Bloqueados)" name="filter_no_apto" domain="[('state', '=', 'no_apto')]"/>
+                <filter string="Con Novedad" name="filter_novedad" domain="[('state', '=', 'con_novedad')]"/>
+                <filter string="Con Alerta Documental" name="filter_doc_alert" domain="[('doc_alert_count', '&gt;', 0)]"/>
+                <filter string="Aptos" name="filter_apto" domain="[('state', '=', 'apto')]"/>
+                <group>
+                    <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Fecha" name="group_date" context="{'group_by': 'inspection_date:day'}"/>
+                    <filter string="Vehículo" name="group_vehicle" context="{'group_by': 'expediente_id'}"/>
+                    <filter string="Contrato" name="group_contrato" context="{'group_by': 'contrato_id'}"/>
+                    <filter string="Supervisor" name="group_supervisor" context="{'group_by': 'supervisor_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_gestion_preoperacional_calendar" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.calendar</field>
+        <field name="model">gestion.preoperacional</field>
+        <field name="arch" type="xml">
+            <calendar string="Calendario Preoperacional" date_start="inspection_date" color="state" mode="month">
+                <field name="license_plate"/>
+                <field name="driver_name"/>
+                <field name="state" filters="1"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_gestion_preoperacional_graph" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.graph</field>
+        <field name="model">gestion.preoperacional</field>
+        <field name="arch" type="xml">
+            <graph string="Cumplimiento Preoperacional" type="bar">
+                <field name="contrato_id"/>
+                <field name="state" type="col"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_gestion_preoperacional" model="ir.actions.act_window">
+        <field name="name">Preoperacionales</field>
+        <field name="res_model">gestion.preoperacional</field>
+        <field name="view_mode">kanban,list,form,calendar,graph</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 2. CONFIGURACIÓN: CATÁLOGO DE ÍTEMS PREOPERACIONALES                -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_preoperacional_item_list" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.item.list</field>
+        <field name="model">gestion.preoperacional.item</field>
+        <field name="arch" type="xml">
+            <list string="Ítems del Preoperacional" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="category"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="is_critical" widget="boolean_toggle"/>
+                <field name="allow_na" widget="boolean_toggle"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_preoperacional_item" model="ir.actions.act_window">
+        <field name="name">Ítems del Preoperacional</field>
+        <field name="res_model">gestion.preoperacional.item</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 3. MENÚS DE GESTIÓN OPERATIVA                                       -->
+    <!-- =================================================================== -->
+    <menuitem id="menu_gestion_operativa_root"
+              name="Gestión Operativa"
+              sequence="25"/>
+
+    <menuitem id="menu_gestion_operativa_preoperacional"
+              name="Preoperacionales"
+              parent="menu_gestion_operativa_root"
+              action="action_gestion_preoperacional"
+              sequence="10"/>
+
+    <menuitem id="menu_gestion_operativa_config"
+              name="Configuración"
+              parent="menu_gestion_operativa_root"
+              sequence="100"/>
+
+    <menuitem id="menu_gestion_operativa_items"
+              name="Ítems del Preoperacional"
+              parent="menu_gestion_operativa_config"
+              action="action_gestion_preoperacional_item"
+              sequence="10"/>
+</odoo>

@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- 1. DOCUMENTACIÓN (4 ítems críticos) -->
+        <record id="item_doc_licencia" model="gestion.preoperacional.item">
+            <field name="sequence">10</field>
+            <field name="code">DOC_LIC</field>
+            <field name="category">1_documentacion</field>
+            <field name="name">Licencia de conducción vigente</field>
+            <field name="is_critical" eval="True"/>
+            <field name="allow_na" eval="False"/>
+        </record>
+        <record id="item_doc_bimestral" model="gestion.preoperacional.item">
+            <field name="sequence">20</field>
+            <field name="code">DOC_BIM</field>
+            <field name="category">1_documentacion</field>
+            <field name="name">Revisión bimestral preventiva vigente</field>
+            <field name="is_critical" eval="True"/>
+            <field name="allow_na" eval="False"/>
+        </record>
+        <record id="item_doc_fuec" model="gestion.preoperacional.item">
+            <field name="sequence">30</field>
+            <field name="code">DOC_FUEC</field>
+            <field name="category">1_documentacion</field>
+            <field name="name">FUEC vigente (para el proyecto en el cual presta servicio)</field>
+            <field name="is_critical" eval="True"/>
+            <field name="allow_na" eval="False"/>
+        </record>
+        <record id="item_doc_legal" model="gestion.preoperacional.item">
+            <field name="sequence">40</field>
+            <field name="code">DOC_LEGAL</field>
+            <field name="category">1_documentacion</field>
+            <field name="name">Documentación legal vigente (SOAT, RTM, TOP, Pólizas)</field>
+            <field name="is_critical" eval="True"/>
+            <field name="allow_na" eval="False"/>
+        </record>
+
+        <!-- 2. ESTADO EXTERNO E INTERNO (13 ítems) -->
+        <record id="item_ext_velocimetro" model="gestion.preoperacional.item">
+            <field name="sequence">10</field>
+            <field name="code">EXT_VEL</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Funcionamiento velocímetro / tacómetro</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_ext_pito" model="gestion.preoperacional.item">
+            <field name="sequence">20</field>
+            <field name="code">EXT_PITO</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Estado del pito / pito de reversa (si aplica)</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_ext_latoneria" model="gestion.preoperacional.item">
+            <field name="sequence">30</field>
+            <field name="code">EXT_LAT</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Latonería en buen estado sin abolladuras ni raspaduras</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_ext_manijas" model="gestion.preoperacional.item">
+            <field name="sequence">40</field>
+            <field name="code">EXT_MAN</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Manijas / alza vidrios</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_ext_bornes" model="gestion.preoperacional.item">
+            <field name="sequence">50</field>
+            <field name="code">EXT_BAT</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Bornes de batería en buen estado sin sulfatación</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_ext_tablero" model="gestion.preoperacional.item">
+            <field name="sequence">60</field>
+            <field name="code">EXT_TAB</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Funcionamiento de indicadores de tablero (testigos)</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_ext_luces" model="gestion.preoperacional.item">
+            <field name="sequence">70</field>
+            <field name="code">EXT_LUC</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Luces altas / medias / de freno / parqueo / reversa / direccionales</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_ext_espejos" model="gestion.preoperacional.item">
+            <field name="sequence">80</field>
+            <field name="code">EXT_ESP</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Espejos retrovisores</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_ext_vidrio_frontal" model="gestion.preoperacional.item">
+            <field name="sequence">90</field>
+            <field name="code">EXT_VFR</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Vidrio frontal y limpiabrisas</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_ext_vidrio_trasero" model="gestion.preoperacional.item">
+            <field name="sequence">100</field>
+            <field name="code">EXT_VTR</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Vidrio trasero</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_ext_cinturones" model="gestion.preoperacional.item">
+            <field name="sequence">110</field>
+            <field name="code">EXT_CIN</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Cinturones de seguridad</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_ext_kit" model="gestion.preoperacional.item">
+            <field name="sequence">120</field>
+            <field name="code">EXT_KIT</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Kit de carretera completo (según normatividad)</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_ext_aseo" model="gestion.preoperacional.item">
+            <field name="sequence">130</field>
+            <field name="code">EXT_ASE</field>
+            <field name="category">2_externo_interno</field>
+            <field name="name">Orden y aseo del vehículo</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+
+        <!-- 3. NIVELES Y MECÁNICA (11 ítems) -->
+        <record id="item_mec_combustible" model="gestion.preoperacional.item">
+            <field name="sequence">10</field>
+            <field name="code">MEC_COM</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Nivel de combustible</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_mec_aceite" model="gestion.preoperacional.item">
+            <field name="sequence">20</field>
+            <field name="code">MEC_ACE</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Nivel de aceite de motor</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_mec_frenos" model="gestion.preoperacional.item">
+            <field name="sequence">30</field>
+            <field name="code">MEC_FRE</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Nivel de líquido de frenos</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_mec_ruidos" model="gestion.preoperacional.item">
+            <field name="sequence">40</field>
+            <field name="code">MEC_RUI</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Sin ruidos anormales en componentes del vehículo</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_mec_refrigerante" model="gestion.preoperacional.item">
+            <field name="sequence">50</field>
+            <field name="code">MEC_REF</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Nivel de agua limpiabrisas, líquido refrigerante y/o agua</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_mec_correas" model="gestion.preoperacional.item">
+            <field name="sequence">60</field>
+            <field name="code">MEC_COR</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Tensión de correas</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_mec_tapas" model="gestion.preoperacional.item">
+            <field name="sequence">70</field>
+            <field name="code">MEC_TAP</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Tapas en buen estado y bien cerradas</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_mec_filtros" model="gestion.preoperacional.item">
+            <field name="sequence">80</field>
+            <field name="code">MEC_FIL</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Filtros húmedos y secos</field>
+            <field name="is_critical" eval="False"/>
+        </record>
+        <record id="item_mec_fugas" model="gestion.preoperacional.item">
+            <field name="sequence">90</field>
+            <field name="code">MEC_FUG</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Sin fugas de líquidos</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_mec_presion" model="gestion.preoperacional.item">
+            <field name="sequence">100</field>
+            <field name="code">MEC_PRE</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Presión de las llantas (incluye repuesto)</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+        <record id="item_mec_labrado" model="gestion.preoperacional.item">
+            <field name="sequence">110</field>
+            <field name="code">MEC_LAB</field>
+            <field name="category">3_niveles_mecanica</field>
+            <field name="name">Labrado de llantas (incluye repuesto)</field>
+            <field name="is_critical" eval="True"/>
+        </record>
+
+        <!-- 4. ESTADO DEL CONDUCTOR (5 ítems) -->
+        <record id="item_con_sueno" model="gestion.preoperacional.item">
+            <field name="sequence">10</field>
+            <field name="code">CON_SUE</field>
+            <field name="category">4_conductor</field>
+            <field name="name">Dormí al menos 6 horas</field>
+            <field name="is_critical" eval="True"/>
+            <field name="allow_na" eval="False"/>
+        </record>
+        <record id="item_con_descanso" model="gestion.preoperacional.item">
+            <field name="sequence">20</field>
+            <field name="code">CON_DES</field>
+            <field name="category">4_conductor</field>
+            <field name="name">Siento que descansé lo suficiente</field>
+            <field name="is_critical" eval="True"/>
+            <field name="allow_na" eval="False"/>
+        </record>
+        <record id="item_con_salud" model="gestion.preoperacional.item">
+            <field name="sequence">30</field>
+            <field name="code">CON_SAL</field>
+            <field name="category">4_conductor</field>
+            <field name="name">Me siento en buen estado de salud</field>
+            <field name="is_critical" eval="True"/>
+            <field name="allow_na" eval="False"/>
+        </record>
+        <record id="item_con_epp" model="gestion.preoperacional.item">
+            <field name="sequence">40</field>
+            <field name="code">CON_EPP</field>
+            <field name="category">4_conductor</field>
+            <field name="name">Utiliza los EPP adecuados para la labor (botas de seguridad, si aplica)</field>
+            <field name="is_critical" eval="False"/>
+            <field name="allow_na" eval="True"/>
+        </record>
+        <record id="item_con_veridica" model="gestion.preoperacional.item">
+            <field name="sequence">50</field>
+            <field name="code">CON_VER</field>
+            <field name="category">4_conductor</field>
+            <field name="name">Confirmo que la información proporcionada es verídica</field>
+            <field name="is_critical" eval="True"/>
+            <field name="allow_na" eval="False"/>
+        </record>
+    </data>
+</odoo>

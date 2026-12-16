@@ -1,0 +1,504 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. FORMULARIO WEB MÓVIL RESPONSIVO PARA CONDUCTORES                 -->
+    <!-- =================================================================== -->
+    <template id="preoperacional_mobile_form" name="Formulario Preoperacional Móvil">
+        <t t-set="title">Preoperacional Vehicular</t>
+        <t t-set="head">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+        </t>
+        <t t-call="web.layout">
+            <!-- Hoja de estilos dedicada cargada directamente para garantizar renderizado 100% en Odoo 19/20 -->
+            <link rel="stylesheet" href="/gestion_operativa/static/src/css/preoperacional_mobile.css?v=2"/>
+
+            <div class="op_page_bg">
+                <div class="op_wrap">
+                    <!-- Encabezado visual -->
+                    <header class="op_hero">
+                        <div class="op_hero_top">
+                            <span class="op_hero_badge">PESV · Control Diario</span>
+                            <span id="liveSummaryBadge" class="op_hero_counter">Sin novedades</span>
+                        </div>
+                        <h1>Inspección Preoperacional Diaria</h1>
+                        <p>Verifica tu vehículo en menos de 1 minuto. Los ítems marcados como <strong>CRÍTICO</strong> bloquean la operación si no cumplen.</p>
+                    </header>
+
+                    <!-- Error de servidor si falló alguna validación al enviar -->
+                    <div t-if="error_message" class="op_alert op_alert_danger" style="display:flex;">
+                        <span class="op_alert_icon">!</span>
+                        <div>
+                            <strong>No se pudo registrar:</strong>
+                            <t t-out="error_message"/>
+                        </div>
+                    </div>
+
+                    <form id="preopForm" action="/preoperacional/submit" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+
+                        <!-- BLOQUE 0: IDENTIFICACIÓN DEL VEHÍCULO Y CONDUCTOR -->
+                        <section class="op_card">
+                            <div class="op_card_hdr">
+                                <div class="op_card_title_group">
+                                    <span class="op_step_num">0</span>
+                                    <h2 class="op_card_title">Datos del Vehículo y Conductor</h2>
+                                </div>
+                            </div>
+
+                            <div class="op_grid_2">
+                                <div class="op_field">
+                                    <label for="placaInput">Placa del Vehículo *</label>
+                                    <input id="placaInput" name="placa" type="text" class="op_input op_input_plate"
+                                           required="required" list="activePlatesList" placeholder="Ej: DGV115"
+                                           autocomplete="off" t-att-value="prefill_plate or ''"/>
+                                    <datalist id="activePlatesList">
+                                        <t t-foreach="active_plates" t-as="pl">
+                                            <option t-att-value="pl"/>
+                                        </t>
+                                    </datalist>
+                                </div>
+
+                                <div class="op_field">
+                                    <label for="cedulaInput">Cédula del Conductor *</label>
+                                    <input id="cedulaInput" name="cedula" type="tel" class="op_input"
+                                           required="required" placeholder="Número sin puntos" autocomplete="off"/>
+                                </div>
+                            </div>
+
+                            <!-- Tarjetas dinámicas de validación en tiempo real -->
+                            <div id="vehicleInfoBox" class="op_alert op_alert_success"/>
+                            <div id="driverInfoBox" class="op_alert op_alert_success"/>
+                            <div id="docAlertsBox" class="op_alert op_alert_warning"/>
+
+                            <div class="op_field op_km_field">
+                                <label for="kmInput">Kilometraje Actual *</label>
+                                <div class="op_input_suffix_wrap">
+                                    <input id="kmInput" name="kilometraje" type="number" min="0" step="1"
+                                           class="op_input" required="required" placeholder="Ej: 125400"/>
+                                    <span class="op_input_suffix">km</span>
+                                </div>
+                                <small id="kmHint" class="op_hint"/>
+                            </div>
+                        </section>
+
+                        <!-- BLOQUES 1 AL 4: CHECKLIST DINÁMICO DESDE CATÁLOGO -->
+                        <t t-foreach="item_groups" t-as="grp">
+                            <section class="op_card" t-att-data-group="grp['key']">
+                                <div class="op_card_hdr">
+                                    <div class="op_card_title_group">
+                                        <span class="op_step_num"><t t-out="grp_index + 1"/></span>
+                                        <div>
+                                            <h2 class="op_card_title"><t t-out="grp['label']"/></h2>
+                                            <span class="op_group_meta" t-att-data-group-counter="grp['key']">
+                                                <t t-out="len(grp['items'])"/> ítems
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="op_btn_ok_all" t-att-data-mark-group="grp['key']">
+                                        ✓ Todo OK
+                                    </button>
+                                </div>
+
+                                <div class="op_items_list">
+                                    <t t-foreach="grp['items']" t-as="item">
+                                        <div class="op_item_row" t-att-data-item-id="item.id" t-att-data-critical="'1' if item.is_critical else '0'">
+                                            <div class="op_item_top">
+                                                <div class="op_item_label">
+                                                    <span><t t-out="item.name"/></span>
+                                                    <span t-if="item.is_critical" class="op_crit_tag">CRÍTICO</span>
+                                                </div>
+
+                                                <div class="op_choices">
+                                                    <label class="op_choice_btn sel_cumple">
+                                                        <input type="radio" t-att-name="'item_%s' % item.id" value="cumple" checked="checked"/>
+                                                        <span>✓ Cumple</span>
+                                                    </label>
+                                                    <label class="op_choice_btn">
+                                                        <input type="radio" t-att-name="'item_%s' % item.id" value="no_cumple"/>
+                                                        <span>✕ No Cumple</span>
+                                                    </label>
+                                                    <label t-if="item.allow_na" class="op_choice_btn">
+                                                        <input type="radio" t-att-name="'item_%s' % item.id" value="na"/>
+                                                        <span>N/A</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+
+                                            <!-- Caja de novedad y foto: oculta por defecto, aparece solo en "No Cumple" -->
+                                            <div class="op_fail_box" t-att-id="'fail_box_%s' % item.id">
+                                                <div class="op_fail_title">Detalle de la novedad</div>
+                                                <input type="text" t-att-name="'note_%s' % item.id" class="op_input op_input_sm"
+                                                       placeholder="Describe brevemente qué falla encontraste..."/>
+                                                <div class="op_photo_row">
+                                                    <label class="op_photo_btn">
+                                                        <span>📷 Tomar o subir foto (opcional)</span>
+                                                        <input type="file" class="op_file_hidden"
+                                                               t-att-name="'photo_%s' % item.id"
+                                                               t-att-data-preview="'preview_%s' % item.id"
+                                                               accept="image/*" capture="environment"/>
+                                                    </label>
+                                                    <span class="op_photo_name" t-att-id="'preview_name_%s' % item.id"/>
+                                                </div>
+                                                <img class="op_photo_preview" t-att-id="'preview_%s' % item.id" alt="Vista previa"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </section>
+                        </t>
+
+                        <!-- BLOQUE FINAL: OBSERVACIONES Y FIRMA TÁCTIL -->
+                        <section class="op_card">
+                            <div class="op_card_hdr">
+                                <div class="op_card_title_group">
+                                    <span class="op_step_num">✓</span>
+                                    <h2 class="op_card_title">Observaciones y Firma del Conductor</h2>
+                                </div>
+                                <button type="button" id="btnClearSig" class="op_btn_ghost">
+                                    Borrar firma
+                                </button>
+                            </div>
+
+                            <div class="op_field">
+                                <label for="obsInput">Observaciones Generales (opcional)</label>
+                                <textarea id="obsInput" name="observations" rows="3" class="op_input"
+                                          placeholder="Comentarios adicionales sobre el estado del vehículo o la ruta..."/>
+                            </div>
+
+                            <div class="op_field">
+                                <label>Firma con el dedo o mouse en el recuadro:</label>
+                                <div class="op_sig_wrap">
+                                    <canvas id="sigCanvas" class="op_sig_pad"/>
+                                    <span id="sigPlaceholder" class="op_sig_placeholder">Firme aquí</span>
+                                </div>
+                                <input type="hidden" id="sigInput" name="driver_signature"/>
+                            </div>
+                        </section>
+
+                        <!-- Botón principal de envío con estado dinámico -->
+                        <div class="op_submit_bar">
+                            <button type="submit" id="btnSubmitPreop" class="op_submit_btn">
+                                Enviar Preoperacional (Apto)
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <script>
+                (function () {
+                    const placaInput = document.getElementById("placaInput");
+                    const cedulaInput = document.getElementById("cedulaInput");
+                    const kmInput = document.getElementById("kmInput");
+                    const kmHint = document.getElementById("kmHint");
+                    const vehicleInfoBox = document.getElementById("vehicleInfoBox");
+                    const driverInfoBox = document.getElementById("driverInfoBox");
+                    const docAlertsBox = document.getElementById("docAlertsBox");
+                    const liveSummaryBadge = document.getElementById("liveSummaryBadge");
+                    const btnSubmitPreop = document.getElementById("btnSubmitPreop");
+                    let validateTimer = null;
+
+                    function updateLiveCounters() {
+                        const rows = document.querySelectorAll(".op_item_row");
+                        let fails = 0;
+                        let critFails = 0;
+                        rows.forEach((row) => {
+                            const noRadio = row.querySelector("input[value='no_cumple']");
+                            if (noRadio &amp;&amp; noRadio.checked) {
+                                fails += 1;
+                                if (row.dataset.critical === "1") {
+                                    critFails += 1;
+                                }
+                            }
+                        });
+
+                        if (critFails &gt; 0) {
+                            liveSummaryBadge.textContent = critFails + " crítica(s) · " + fails + " novedad(es)";
+                            liveSummaryBadge.className = "op_hero_counter is_danger";
+                            btnSubmitPreop.textContent = "Enviar con " + fails + " Novedad(es) (No Apto)";
+                            btnSubmitPreop.className = "op_submit_btn is_danger";
+                        } else if (fails &gt; 0) {
+                            liveSummaryBadge.textContent = fails + " novedad(es)";
+                            liveSummaryBadge.className = "op_hero_counter is_warning";
+                            btnSubmitPreop.textContent = "Enviar con " + fails + " Novedad(es)";
+                            btnSubmitPreop.className = "op_submit_btn is_warning";
+                        } else {
+                            liveSummaryBadge.textContent = "Sin novedades";
+                            liveSummaryBadge.className = "op_hero_counter is_ok";
+                            btnSubmitPreop.textContent = "Enviar Preoperacional (Apto)";
+                            btnSubmitPreop.className = "op_submit_btn";
+                        }
+                    }
+
+                    // 1. Selección táctil Cumple / No Cumple / N/A
+                    document.querySelectorAll(".op_item_row").forEach((row) => {
+                        const itemId = row.dataset.itemId;
+                        const failBox = document.getElementById("fail_box_" + itemId);
+                        const labels = row.querySelectorAll(".op_choice_btn");
+                        labels.forEach((lbl) => {
+                            const radio = lbl.querySelector("input[type='radio']");
+                            radio.addEventListener("change", () => {
+                                labels.forEach((l) => l.classList.remove("sel_cumple", "sel_no", "sel_na"));
+                                if (radio.value === "cumple") lbl.classList.add("sel_cumple");
+                                if (radio.value === "no_cumple") lbl.classList.add("sel_no");
+                                if (radio.value === "na") lbl.classList.add("sel_na");
+                                if (failBox) {
+                                    failBox.classList.toggle("is_visible", radio.value === "no_cumple");
+                                }
+                                updateLiveCounters();
+                            });
+                        });
+                    });
+
+                    // 2. Vista previa de fotos seleccionadas
+                    document.querySelectorAll("input.op_file_hidden").forEach((fileInput) => {
+                        fileInput.addEventListener("change", () => {
+                            const previewId = fileInput.dataset.preview;
+                            const img = document.getElementById(previewId);
+                            const nameEl = document.getElementById("preview_name_" + previewId.replace("preview_", ""));
+                            const file = fileInput.files &amp;&amp; fileInput.files[0];
+                            if (file) {
+                                if (nameEl) nameEl.textContent = file.name;
+                                if (img) {
+                                    const reader = new FileReader();
+                                    reader.onload = (ev) => {
+                                        img.src = ev.target.result;
+                                        img.classList.add("is_visible");
+                                    };
+                                    reader.readAsDataURL(file);
+                                }
+                            } else {
+                                if (nameEl) nameEl.textContent = "";
+                                if (img) img.classList.remove("is_visible");
+                            }
+                        });
+                    });
+
+                    // 3. Botón rápido "Todo OK" por sección
+                    document.querySelectorAll("[data-mark-group]").forEach((btn) => {
+                        btn.addEventListener("click", () => {
+                            const card = btn.closest(".op_card");
+                            card.querySelectorAll("input[type='radio'][value='cumple']").forEach((r) => {
+                                r.checked = true;
+                                r.dispatchEvent(new Event("change"));
+                            });
+                        });
+                    });
+
+                    // 4. Validación en vivo de Placa y Cédula
+                    function setAlertBox(box, isVisible, typeClass, iconChar, titleText, detailText) {
+                        if (!isVisible) {
+                            box.style.display = "none";
+                            return;
+                        }
+                        box.className = "op_alert " + typeClass;
+                        box.style.display = "flex";
+                        box.textContent = "";
+                        const iconSpan = document.createElement("span");
+                        iconSpan.className = "op_alert_icon";
+                        iconSpan.textContent = iconChar;
+                        const contentDiv = document.createElement("div");
+                        const strong = document.createElement("strong");
+                        strong.textContent = titleText + " ";
+                        contentDiv.appendChild(strong);
+                        contentDiv.appendChild(document.createTextNode(detailText));
+                        box.appendChild(iconSpan);
+                        box.appendChild(contentDiv);
+                    }
+
+                    async function validateIdentity() {
+                        const placa = (placaInput.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                        placaInput.value = placa;
+                        const cedula = (cedulaInput.value || "").trim();
+                        if (!placa &amp;&amp; !cedula) {
+                            setAlertBox(vehicleInfoBox, false);
+                            setAlertBox(driverInfoBox, false);
+                            setAlertBox(docAlertsBox, false);
+                            return;
+                        }
+
+                        try {
+                            const resp = await fetch("/preoperacional/api/validate", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ placa, cedula }),
+                            });
+                            const data = await resp.json();
+
+                            if (placa) {
+                                if (data.vehicle_ok) {
+                                    setAlertBox(
+                                        vehicleInfoBox, true, "op_alert_success", "✓",
+                                        "Vehículo " + data.vehicle_plate + ":",
+                                        "Contrato " + data.vehicle_project + " · Supervisor: " + data.vehicle_supervisor
+                                    );
+                                    kmHint.textContent = "Último kilometraje registrado: " + data.last_odometer + " km";
+                                    kmInput.min = String(data.last_odometer || 0);
+                                } else {
+                                    setAlertBox(
+                                        vehicleInfoBox, true, "op_alert_danger", "✕",
+                                        "Placa no encontrada o inactiva:", placa
+                                    );
+                                }
+                            } else {
+                                setAlertBox(vehicleInfoBox, false);
+                            }
+
+                            if (cedula) {
+                                if (data.driver_ok) {
+                                    setAlertBox(
+                                        driverInfoBox, true, "op_alert_success", "✓",
+                                        "Conductor identificado:", data.driver_name + (data.driver_role ? " (" + data.driver_role + ")" : "")
+                                    );
+                                } else {
+                                    setAlertBox(
+                                        driverInfoBox, true, "op_alert_danger", "✕",
+                                        "Cédula no registrada en Gestión Contactos:", cedula
+                                    );
+                                }
+                            } else {
+                                setAlertBox(driverInfoBox, false);
+                            }
+
+                            if (data.doc_alerts &amp;&amp; data.doc_alerts.length) {
+                                setAlertBox(
+                                    docAlertsBox, true, "op_alert_warning", "!",
+                                    "Alerta documental (" + data.doc_alerts.length + "):",
+                                    data.doc_alerts.join(" · ")
+                                );
+                            } else {
+                                setAlertBox(docAlertsBox, false);
+                            }
+                        } catch (e) {
+                            console.error(e);
+                        }
+                    }
+
+                    function scheduleValidate() {
+                        clearTimeout(validateTimer);
+                        validateTimer = setTimeout(validateIdentity, 350);
+                    }
+                    placaInput.addEventListener("input", scheduleValidate);
+                    cedulaInput.addEventListener("input", scheduleValidate);
+                    if (placaInput.value) validateIdentity();
+                    updateLiveCounters();
+
+                    // 5. Firma táctil en Canvas HTML5
+                    const canvas = document.getElementById("sigCanvas");
+                    const sigInput = document.getElementById("sigInput");
+                    const sigPlaceholder = document.getElementById("sigPlaceholder");
+                    const ctx = canvas.getContext("2d");
+                    let drawing = false;
+                    let hasInk = false;
+
+                    function resizeCanvas() {
+                        const rect = canvas.getBoundingClientRect();
+                        canvas.width = rect.width || 320;
+                        canvas.height = rect.height || 150;
+                        ctx.lineWidth = 2.5;
+                        ctx.lineCap = "round";
+                        ctx.strokeStyle = "#0f172a";
+                    }
+                    resizeCanvas();
+                    window.addEventListener("resize", () => { if (!hasInk) resizeCanvas(); });
+
+                    function getPos(ev) {
+                        const rect = canvas.getBoundingClientRect();
+                        const pt = ev.touches ? ev.touches[0] : ev;
+                        return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+                    }
+                    function startDraw(ev) {
+                        drawing = true;
+                        const p = getPos(ev);
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        if (sigPlaceholder) sigPlaceholder.style.display = "none";
+                    }
+                    function moveDraw(ev) {
+                        if (!drawing) return;
+                        ev.preventDefault();
+                        const p = getPos(ev);
+                        ctx.lineTo(p.x, p.y);
+                        ctx.stroke();
+                        hasInk = true;
+                    }
+                    function endDraw() { drawing = false; }
+
+                    canvas.addEventListener("mousedown", startDraw);
+                    canvas.addEventListener("mousemove", moveDraw);
+                    window.addEventListener("mouseup", endDraw);
+                    canvas.addEventListener("touchstart", startDraw, { passive: true });
+                    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+                    window.addEventListener("touchend", endDraw);
+
+                    document.getElementById("btnClearSig").addEventListener("click", () => {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        hasInk = false;
+                        sigInput.value = "";
+                        if (sigPlaceholder) sigPlaceholder.style.display = "block";
+                    });
+
+                    document.getElementById("preopForm").addEventListener("submit", () => {
+                        if (hasInk) {
+                            sigInput.value = canvas.toDataURL("image/png");
+                        }
+                        btnSubmitPreop.disabled = true;
+                        btnSubmitPreop.textContent = "Enviando registro...";
+                    });
+                })();
+            </script>
+        </t>
+    </template>
+
+    <!-- =================================================================== -->
+    <!-- 2. PANTALLA DE CONFIRMACIÓN AL FINALIZAR                            -->
+    <!-- =================================================================== -->
+    <template id="preoperacional_mobile_success" name="Confirmación Preoperacional">
+        <t t-set="title">Preoperacional Registrado</t>
+        <t t-set="head">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+        </t>
+        <t t-call="web.layout">
+            <link rel="stylesheet" href="/gestion_operativa/static/src/css/preoperacional_mobile.css?v=2"/>
+
+            <div class="op_page_bg">
+                <div class="op_wrap op_success_wrap">
+                    <div class="op_card op_success_card">
+                        <div t-if="preop.state == 'apto'" class="op_result_icon is_ok">✓</div>
+                        <div t-elif="preop.state == 'con_novedad'" class="op_result_icon is_warn">!</div>
+                        <div t-else="" class="op_result_icon is_danger">✕</div>
+
+                        <h1 class="op_success_title">Preoperacional Registrado</h1>
+                        <p class="op_success_sub">
+                            <strong><t t-out="preop.license_plate"/></strong> · <t t-out="preop.driver_name"/> · <t t-out="preop.inspection_time_str"/>
+                        </p>
+
+                        <div t-if="preop.state == 'apto'" class="op_status_banner is_ok">
+                            ESTADO: APTO PARA OPERAR
+                        </div>
+                        <div t-elif="preop.state == 'con_novedad'" class="op_status_banner is_warn">
+                            ESTADO: CON NOVEDAD · Supervisor notificado
+                        </div>
+                        <div t-else="" class="op_status_banner is_danger">
+                            ESTADO: NO APTO (BLOQUEADO) · Contacta a tu supervisor antes de iniciar ruta
+                        </div>
+
+                        <div t-if="preop.failed_items_summary" class="op_summary_box is_danger">
+                            <strong>Novedades reportadas:</strong>
+                            <div class="op_preline"><t t-out="preop.failed_items_summary"/></div>
+                        </div>
+
+                        <div t-if="preop.doc_alert_summary" class="op_summary_box is_warn">
+                            <strong>Advertencia documental del sistema:</strong>
+                            <div class="op_preline"><t t-out="preop.doc_alert_summary"/></div>
+                        </div>
+
+                        <a href="/preoperacional" class="op_submit_btn op_link_btn">
+                            Registrar otro Preoperacional
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

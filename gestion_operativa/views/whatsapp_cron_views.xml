@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. CONFIGURACIÓN DEL CRON DE WHATSAPP                               -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_preoperacional_wa_config_list" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.wa.config.list</field>
+        <field name="model">gestion.preoperacional.wa.config</field>
+        <field name="arch" type="xml">
+            <list string="Configuración Envío Diario WhatsApp">
+                <field name="name"/>
+                <field name="provider_type"/>
+                <field name="operating_days"/>
+                <field name="send_to_driver_2" widget="boolean_toggle"/>
+                <field name="skip_if_done_today" widget="boolean_toggle"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_preoperacional_wa_config_form" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.wa.config.form</field>
+        <field name="model">gestion.preoperacional.wa.config</field>
+        <field name="arch" type="xml">
+            <form string="Configuración Envío Diario WhatsApp">
+                <header>
+                    <button name="action_run_daily_whatsapp_now"
+                            string="Ejecutar Envío Diario Ahora"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="action_force_test_whatsapp_now"
+                            string="Forzar Prueba Ahora (Ignorar filtro de hoy)"
+                            type="object"
+                            class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_wa_logs"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-whatsapp">
+                            <field name="log_count" widget="statinfo" string="Envíos"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Proveedor y Conexión">
+                            <field name="active" widget="boolean_toggle"/>
+                            <field name="provider_type"/>
+                            <field name="api_url"
+                                   invisible="provider_type in ('manual_queue', 'odoo_whatsapp')"
+                                   placeholder="https://..."/>
+                            <field name="api_token"
+                                   password="True"
+                                   invisible="provider_type in ('manual_queue', 'odoo_whatsapp')"/>
+                            <field name="meta_template_name"
+                                   invisible="provider_type not in ('meta_cloud', 'odoo_whatsapp')"/>
+                            <field name="meta_language_code"
+                                   invisible="provider_type != 'meta_cloud'"/>
+                        </group>
+                        <group string="Reglas Operativas">
+                            <field name="operating_days"/>
+                            <field name="send_to_driver_2" widget="boolean_toggle"/>
+                            <field name="skip_if_done_today" widget="boolean_toggle"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Plantilla de Mensaje" name="template_tab">
+                            <field name="message_template" nolabel="1" placeholder="Usa {conductor}, {placa}, {proyecto} y {enlace}"/>
+                        </page>
+                        <page string="Últimos Envíos Generados" name="logs_tab">
+                            <field name="log_ids" readonly="1">
+                                <list decoration-success="state == 'sent'"
+                                      decoration-warning="state == 'pending_manual'"
+                                      decoration-danger="state == 'failed'">
+                                    <field name="dispatch_date"/>
+                                    <field name="license_plate" class="fw-bold"/>
+                                    <field name="driver_id"/>
+                                    <field name="phone_formatted"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'sent'"
+                                           decoration-warning="state == 'pending_manual'"
+                                           decoration-danger="state == 'failed'"/>
+                                    <field name="api_response"/>
+                                    <button name="action_open_wa_web"
+                                            string="WhatsApp Web"
+                                            type="object"
+                                            icon="fa-whatsapp"
+                                            class="btn-link"/>
+                                    <button name="action_retry_send"
+                                            string="Reintentar"
+                                            type="object"
+                                            icon="fa-refresh"
+                                            invisible="state == 'sent'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_gestion_preoperacional_wa_config" model="ir.actions.act_window">
+        <field name="name">Envío Diario WhatsApp</field>
+        <field name="res_model">gestion.preoperacional.wa.config</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 2. HISTORIAL / BITÁCORA DE ENVÍOS WHATSAPP                          -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_preoperacional_wa_log_list" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.wa.log.list</field>
+        <field name="model">gestion.preoperacional.wa.log</field>
+        <field name="arch" type="xml">
+            <list string="Historial de Envíos WhatsApp"
+                  decoration-success="state == 'sent'"
+                  decoration-warning="state == 'pending_manual'"
+                  decoration-danger="state == 'failed'">
+                <field name="dispatch_date"/>
+                <field name="license_plate" class="fw-bold"/>
+                <field name="contrato_id" optional="show"/>
+                <field name="driver_id"/>
+                <field name="driver_role" optional="show"/>
+                <field name="phone_formatted"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'sent'"
+                       decoration-warning="state == 'pending_manual'"
+                       decoration-danger="state == 'failed'"/>
+                <field name="api_response" optional="show"/>
+                <button name="action_open_wa_web"
+                        string="WhatsApp Web"
+                        type="object"
+                        icon="fa-whatsapp"
+                        class="btn-link"/>
+                <button name="action_retry_send"
+                        string="Reintentar"
+                        type="object"
+                        icon="fa-refresh"
+                        invisible="state == 'sent'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_preoperacional_wa_log_form" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.wa.log.form</field>
+        <field name="model">gestion.preoperacional.wa.log</field>
+        <field name="arch" type="xml">
+            <form string="Detalle de Envío WhatsApp" create="0" edit="0">
+                <header>
+                    <button name="action_open_wa_web"
+                            string="Abrir en WhatsApp Web"
+                            type="object"
+                            class="btn-success"
+                            icon="fa-whatsapp"/>
+                    <button name="action_retry_send"
+                            string="Reintentar Envío API"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state == 'sent'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="dispatch_date"/>
+                            <field name="expediente_id"/>
+                            <field name="contrato_id"/>
+                        </group>
+                        <group>
+                            <field name="driver_id"/>
+                            <field name="driver_role"/>
+                            <field name="phone_formatted"/>
+                            <field name="qr_url" widget="CopyClipboardChar"/>
+                        </group>
+                    </group>
+                    <group string="Mensaje Generado">
+                        <field name="message_body" nolabel="1"/>
+                    </group>
+                    <group string="Respuesta del Servidor / Proveedor">
+                        <field name="api_response" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gestion_preoperacional_wa_log_search" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.wa.log.search</field>
+        <field name="model">gestion.preoperacional.wa.log</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Envíos WhatsApp">
+                <field name="license_plate"/>
+                <field name="driver_id"/>
+                <field name="phone_formatted"/>
+                <field name="contrato_id"/>
+                <separator/>
+                <filter string="Enviados" name="filter_sent" domain="[('state', '=', 'sent')]"/>
+                <filter string="Pendiente Manual" name="filter_pending" domain="[('state', '=', 'pending_manual')]"/>
+                <filter string="Con Error" name="filter_failed" domain="[('state', '=', 'failed')]"/>
+                <group>
+                    <filter string="Fecha" name="group_date" context="{'group_by': 'dispatch_date:day'}"/>
+                    <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Contrato" name="group_contrato" context="{'group_by': 'contrato_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_preoperacional_wa_log" model="ir.actions.act_window">
+        <field name="name">Historial Envíos WhatsApp</field>
+        <field name="res_model">gestion.preoperacional.wa.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 3. MENÚS EN GESTIÓN OPERATIVA                                       -->
+    <!-- =================================================================== -->
+    <menuitem id="menu_gestion_operativa_wa_logs"
+              name="Envíos WhatsApp"
+              parent="menu_gestion_operativa_root"
+              action="action_gestion_preoperacional_wa_log"
+              sequence="20"/>
+
+    <menuitem id="menu_gestion_operativa_wa_config"
+              name="Envío Diario WhatsApp"
+              parent="menu_gestion_operativa_config"
+              action="action_gestion_preoperacional_wa_config"
+              sequence="20"/>
+</odoo>
