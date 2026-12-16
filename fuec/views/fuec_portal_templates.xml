@@ -85,7 +85,7 @@
                                             <div>
                                                 <strong>Objeto:</strong>
                                                 <span t-if="fuec.contract_type_id" t-out="fuec.contract_type_id.name"/>
-                                                <span t-if="fuec.project_id"> - <span t-out="fuec.project_id.name"/></span>
+                                                <span t-if="fuec.contrato_id"> - <span t-out="fuec.contrato_id.name"/></span>
                                             </div>
                                         </div>
                                     </div>

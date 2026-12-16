@@ -8,6 +8,7 @@
     'depends': [
         'base',
         'web',
+        'gestion_contratos',
         'gestion_vehiculos',
         'gestion_contactos',
         'fuec',

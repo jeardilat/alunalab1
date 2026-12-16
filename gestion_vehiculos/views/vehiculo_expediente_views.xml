@@ -12,7 +12,7 @@
                   decoration-warning="doc_expired_count == 0 and doc_warning_count &gt; 0">
                 <field name="license_plate"/>
                 <field name="model_id" optional="show"/>
-                <field name="project_id" optional="show"/>
+                <field name="contrato_id" optional="show"/>
                 <field name="supervisor_id" optional="show"/>
                 <field name="owner_id" optional="show"/>
                 <field name="driver_1_id" optional="show"/>
@@ -101,7 +101,7 @@
                     <group>
                         <group string="Operación">
                             <field name="is_active_vehicle" widget="boolean_toggle"/>
-                            <field name="project_id" options="{'no_create': True}"/>
+                            <field name="contrato_id" options="{'no_create': True}"/>
                             <field name="supervisor_id" widget="many2one_avatar_user" readonly="1"/>
                         </group>
                         <group string="Resumen Rápido">
@@ -259,7 +259,7 @@
                 <field name="license_plate"/>
                 <field name="vehicle_id"/>
                 <field name="owner_id"/>
-                <field name="project_id"/>
+                <field name="contrato_id"/>
                 <field name="supervisor_id"/>
                 <field name="driver_1_id"/>
                 <field name="driver_2_id"/>
@@ -271,7 +271,7 @@
                 <filter string="Inactivos" name="filter_inactive_state" domain="[('state', '=', 'inactivo')]"/>
                 <group>
                     <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
-                    <filter string="Proyecto" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Contrato" name="group_contrato" context="{'group_by': 'contrato_id'}"/>
                     <filter string="Supervisor" name="group_supervisor" context="{'group_by': 'supervisor_id'}"/>
                     <filter string="Propietario" name="group_owner" context="{'group_by': 'owner_id'}"/>
                 </group>
@@ -363,7 +363,7 @@
                   decoration-muted="state == 'finalizado'">
                 <field name="license_plate" readonly="1" class="fw-bold"/>
                 <field name="expediente_id"/>
-                <field name="project_id" readonly="1" optional="show"/>
+                <field name="contrato_id" readonly="1" optional="show"/>
                 <field name="slot" widget="badge"
                        decoration-info="slot == 'driver_1'"
                        decoration-warning="slot == 'driver_2'"
@@ -389,7 +389,7 @@
             <search string="Buscar en Historial de Conductores">
                 <field name="license_plate"/>
                 <field name="driver_id"/>
-                <field name="project_id"/>
+                <field name="contrato_id"/>
                 <field name="notes"/>
                 <separator/>
                 <filter string="Vigentes" name="filter_vigente" domain="[('state', '=', 'vigente')]"/>
@@ -402,7 +402,7 @@
                     <filter string="Placa" name="group_plate" context="{'group_by': 'license_plate'}"/>
                     <filter string="Conductor / Acompañante" name="group_driver" context="{'group_by': 'driver_id'}"/>
                     <filter string="Rol" name="group_slot" context="{'group_by': 'slot'}"/>
-                    <filter string="Proyecto" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Contrato" name="group_contrato" context="{'group_by': 'contrato_id'}"/>
                     <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
                 </group>
             </search>

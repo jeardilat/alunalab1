@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_gestion_planilla" model="ir.actions.report">
+        <field name="name">Planilla Diaria del Conductor</field>
+        <field name="model">gestion.planilla</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gestion_planillas.report_gestion_planilla_doc</field>
+        <field name="print_report_name">'Planilla_%s_%s' % (object.license_plate or 'Vehiculo', object.date or '')</field>
+        <field name="binding_model_id" ref="model_gestion_planilla"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_gestion_planilla_doc">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size:12px;">
+                        <h2 style="text-align:center; margin-bottom:4px;">PLANILLA DIARIA DE OPERACIÓN</h2>
+                        <p style="text-align:center; color:#475569; margin-bottom:14px;">
+                            Referencia: <strong><t t-out="o.name"/></strong> · Estado: <strong><t t-out="dict(o._fields['state'].selection).get(o.state)"/></strong>
+                        </p>
+
+                        <table class="table table-sm table-bordered" style="width:100%; margin-bottom:12px;">
+                            <tr>
+                                <td style="width:22%;"><strong>Fecha:</strong></td>
+                                <td style="width:28%;"><t t-out="o.date"/></td>
+                                <td style="width:22%;"><strong>Supervisor / Coordinador:</strong></td>
+                                <td style="width:28%;"><t t-out="o.supervisor_id.name or '—'"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Placa:</strong></td>
+                                <td><t t-out="o.license_plate or '—'"/></td>
+                                <td><strong>Contrato:</strong></td>
+                                <td><t t-out="o.contrato_id.name or '—'"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Conductor:</strong></td>
+                                <td><t t-out="o.driver_name or '—'"/></td>
+                                <td><strong>Preoperacional:</strong></td>
+                                <td><t t-out="o.preoperacional_id.name or '—'"/></td>
+                            </tr>
+                        </table>
+
+                        <h4>Información de Ruta</h4>
+                        <table class="table table-sm table-bordered" style="width:100%; margin-bottom:12px;">
+                            <tr>
+                                <td><strong>Hora Inicio:</strong> <t t-out="'%02d:%02d' % (int(o.hora_inicio), int(round((o.hora_inicio % 1) * 60)))"/></td>
+                                <td><strong>Hora Salida:</strong> <t t-out="'%02d:%02d' % (int(o.hora_salida), int(round((o.hora_salida % 1) * 60)))"/></td>
+                                <td><strong>Horas Trabajadas:</strong> <t t-out="'%.2f' % o.horas_trabajadas"/> h</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Km Inicial:</strong> <t t-out="int(o.km_inicial)"/> km</td>
+                                <td><strong>Km Final:</strong> <t t-out="int(o.km_final)"/> km</td>
+                                <td><strong>Km Recorridos:</strong> <t t-out="int(o.km_recorridos)"/> km</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Horas Ordinarias:</strong> <t t-out="'%.2f' % o.horas_ordinarias"/> h</td>
+                                <td><strong>Horas Extras:</strong> <t t-out="'%.2f' % o.horas_extras"/> h</td>
+                                <td><strong>Trayecto Especial:</strong> <t t-out="'Sí' if o.is_special_trip else 'No'"/></td>
+                            </tr>
+                        </table>
+
+                        <h4>Liquidación de Tarifas del Contrato</h4>
+                        <table class="table table-sm table-bordered" style="width:100%; margin-bottom:12px;">
+                            <thead>
+                                <tr style="background:#f1f5f9;">
+                                    <th>Ítem / Tarifa</th>
+                                    <th class="text-end">H. Ord</th>
+                                    <th class="text-end">H. Esp</th>
+                                    <th class="text-end">H. Ext</th>
+                                    <th class="text-end">Base/Ord</th>
+                                    <th class="text-end">Especial</th>
+                                    <th class="text-end">Extras</th>
+                                    <th class="text-end">Peajes</th>
+                                    <th class="text-end">Km Ext</th>
+                                    <th class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.liquidacion_ids" t-as="l">
+                                    <td><t t-out="l.tarifa_id.name"/></td>
+                                    <td class="text-end"><t t-out="'%.2f' % l.horas_ordinarias"/></td>
+                                    <td class="text-end"><t t-out="'%.2f' % l.horas_especiales"/></td>
+                                    <td class="text-end"><t t-out="'%.2f' % l.horas_extras"/></td>
+                                    <td class="text-end">$ <t t-out="'{:,.0f}'.format(l.valor_base_ordinario)"/></td>
+                                    <td class="text-end">$ <t t-out="'{:,.0f}'.format(l.valor_especial)"/></td>
+                                    <td class="text-end">$ <t t-out="'{:,.0f}'.format(l.valor_extras)"/></td>
+                                    <td class="text-end">$ <t t-out="'{:,.0f}'.format(l.valor_peajes)"/></td>
+                                    <td class="text-end">$ <t t-out="'{:,.0f}'.format(l.valor_km_extra)"/></td>
+                                    <td class="text-end"><strong>$ <t t-out="'{:,.0f}'.format(l.subtotal)"/></strong></td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="9" class="text-end"><strong>TOTAL LIQUIDADO:</strong></td>
+                                    <td class="text-end"><strong>$ <t t-out="'{:,.0f}'.format(o.total_liquidado)"/></strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+
+                        <div t-if="o.observations" style="margin-bottom:14px;">
+                            <strong>Observaciones:</strong> <t t-out="o.observations"/>
+                        </div>
+
+                        <table style="width:100%; margin-top:24px;">
+                            <tr>
+                                <td style="width:50%; text-align:center;">
+                                    <img t-if="o.driver_signature" t-att-src="image_data_uri(o.driver_signature)" style="max-height:70px;"/><br/>
+                                    ___________________________<br/>
+                                    <strong>Firma del Conductor</strong><br/>
+                                    <t t-out="o.driver_name"/>
+                                </td>
+                                <td style="width:50%; text-align:center;">
+                                    <img t-if="o.client_signature" t-att-src="image_data_uri(o.client_signature)" style="max-height:70px;"/><br/>
+                                    ___________________________<br/>
+                                    <strong>Firma Usuario / Supervisor</strong><br/>
+                                    <t t-out="o.signer_name or ''"/>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -36,14 +36,14 @@ export class VencimientosDashboard extends Component {
             activeTab: initialTab,
             onlyActive: true,
             searchQuery: "",
-            projectFilter: "",
+            contratoFilter: "",
             supervisorFilter: "",
             roleFilter: "",
             statusFilter: "all",
             today: "",
             config: { days_orange: 5, days_purple: 15, days_green: 30 },
-            vehicles: { columns: [], rows: [], projects: [], supervisors: [] },
-            contacts: { columns: [], rows: [], projects: [], supervisors: [], roles: [] },
+            vehicles: { columns: [], rows: [], contratos: [], supervisors: [] },
+            contacts: { columns: [], rows: [], contratos: [], supervisors: [], roles: [] },
             selectedColsByTab: { vehicles: {}, contacts: {} },
         });
 
@@ -86,8 +86,8 @@ export class VencimientosDashboard extends Component {
             );
             this.state.today = result.today || "";
             this.state.config = result.config || { days_orange: 5, days_purple: 15, days_green: 30 };
-            this.state.vehicles = result.vehicles || { columns: [], rows: [], projects: [], supervisors: [] };
-            this.state.contacts = result.contacts || { columns: [], rows: [], projects: [], supervisors: [], roles: [] };
+            this.state.vehicles = result.vehicles || { columns: [], rows: [], contratos: [], supervisors: [] };
+            this.state.contacts = result.contacts || { columns: [], rows: [], contratos: [], supervisors: [], roles: [] };
             this._initSelectedCols("vehicles", this.state.vehicles.columns);
             this._initSelectedCols("contacts", this.state.contacts.columns);
         } catch (error) {
@@ -171,7 +171,7 @@ export class VencimientosDashboard extends Component {
     get baseFilteredRows() {
         const rows = this.currentSection.rows || [];
         const query = this._normalize(this.state.searchQuery);
-        const proj = this.state.projectFilter;
+        const proj = this.state.contratoFilter;
         const sup = this.state.supervisorFilter;
         const role = this.state.roleFilter;
 
@@ -179,7 +179,7 @@ export class VencimientosDashboard extends Component {
             if (query && !(row.search_blob || "").includes(query)) {
                 return false;
             }
-            if (proj && row.project !== proj) {
+            if (proj && row.contrato !== proj) {
                 return false;
             }
             if (sup && row.supervisor !== sup) {
@@ -248,7 +248,7 @@ export class VencimientosDashboard extends Component {
     get hasActiveFilters() {
         return Boolean(
             this.state.searchQuery ||
-            this.state.projectFilter ||
+            this.state.contratoFilter ||
             this.state.supervisorFilter ||
             this.state.roleFilter ||
             this.state.statusFilter !== "all" ||
@@ -270,7 +270,7 @@ export class VencimientosDashboard extends Component {
         }
         this.state.activeTab = tabName;
         this.state.dropdownOpen = false;
-        this.state.projectFilter = "";
+        this.state.contratoFilter = "";
         this.state.supervisorFilter = "";
         this.state.roleFilter = "";
         this.state.statusFilter = "all";
@@ -304,7 +304,7 @@ export class VencimientosDashboard extends Component {
     }
 
     onProjectChange(ev) {
-        this.state.projectFilter = ev.target.value || "";
+        this.state.contratoFilter = ev.target.value || "";
     }
 
     onSupervisorChange(ev) {
@@ -321,7 +321,7 @@ export class VencimientosDashboard extends Component {
 
     clearFilters() {
         this.state.searchQuery = "";
-        this.state.projectFilter = "";
+        this.state.contratoFilter = "";
         this.state.supervisorFilter = "";
         this.state.roleFilter = "";
         this.state.statusFilter = "all";
@@ -390,7 +390,7 @@ export class VencimientosDashboard extends Component {
                     tab: this.state.activeTab,
                     only_active: this.state.onlyActive,
                     search_query: this.state.searchQuery,
-                    project_filter: this.state.projectFilter,
+                    contrato_filter: this.state.contratoFilter,
                     supervisor_filter: this.state.supervisorFilter,
                     role_filter: this.state.roleFilter,
                     status_filter: this.state.statusFilter,
@@ -440,7 +440,7 @@ export class VencimientosDashboard extends Component {
                     r.category,
                     r.vehicle_class,
                     ...cols.map((c) => this.getCell(r, c.key).text),
-                    r.project,
+                    r.contrato,
                     r.supervisor,
                 ];
                 lines.push(line.map(escapeCell).join(";"));
@@ -468,7 +468,7 @@ export class VencimientosDashboard extends Component {
                     r.role,
                     r.plate,
                     r.supervisor,
-                    r.project,
+                    r.contrato,
                     ...cols.map((c) => this.getCell(r, c.key).text),
                 ];
                 lines.push(line.map(escapeCell).join(";"));

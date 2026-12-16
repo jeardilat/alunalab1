@@ -87,9 +87,9 @@ class GestionVencimientosItem(models.Model):
     )
     partner_detail = fields.Char(string='Conductor / Placa', readonly=True)
 
-    project_id = fields.Many2one(
-        comodel_name='project.project',
-        string='Proyecto',
+    contrato_id = fields.Many2one(
+        comodel_name='gestion.contrato',
+        string='Contrato',
         readonly=True,
     )
     supervisor_id = fields.Many2one(
@@ -168,7 +168,7 @@ class GestionVencimientosItem(models.Model):
             vclass_join = ""
             vclass_expr = "''::varchar"
 
-        veh_project_expr = "v.project_id" if 'project_id' in Expediente._fields else "NULL::integer"
+        veh_contrato_expr = "v.contrato_id" if 'contrato_id' in Expediente._fields else "NULL::integer"
         veh_sup_expr = "v.supervisor_id" if 'supervisor_id' in Expediente._fields else "NULL::integer"
 
         if 'driver_1_id' in Expediente._fields:
@@ -205,7 +205,7 @@ class GestionVencimientosItem(models.Model):
                 COALESCE(v.state, 'activo')::varchar AS subject_state,
                 NULL::varchar AS role_type,
                 {driver1_name_expr} AS partner_detail,
-                {veh_project_expr}::integer AS project_id,
+                {veh_contrato_expr}::integer AS contrato_id,
                 {veh_sup_expr}::integer AS supervisor_id,
                 vd.expiration_date::date AS expiration_date
             FROM {VehDoc._table} vd
@@ -236,7 +236,7 @@ class GestionVencimientosItem(models.Model):
                     COALESCE(v.state, 'activo')::varchar AS subject_state,
                     NULL::varchar AS role_type,
                     {driver1_name_expr} AS partner_detail,
-                    {veh_project_expr}::integer AS project_id,
+                    {veh_contrato_expr}::integer AS contrato_id,
                     {veh_sup_expr}::integer AS supervisor_id,
                     v.agreement_end_date::date AS expiration_date
                 FROM {Expediente._table} v
@@ -265,7 +265,7 @@ class GestionVencimientosItem(models.Model):
                     COALESCE(v.state, 'activo')::varchar AS subject_state,
                     NULL::varchar AS role_type,
                     {driver1_name_expr} AS partner_detail,
-                    {veh_project_expr}::integer AS project_id,
+                    {veh_contrato_expr}::integer AS contrato_id,
                     {veh_sup_expr}::integer AS supervisor_id,
                     lf.expiration_date::date AS expiration_date
                 FROM {Expediente._table} v
@@ -310,7 +310,7 @@ class GestionVencimientosItem(models.Model):
                     COALESCE(v.state, 'activo')::varchar AS subject_state,
                     NULL::varchar AS role_type,
                     {driver1_name_expr} AS partner_detail,
-                    {veh_project_expr}::integer AS project_id,
+                    {veh_contrato_expr}::integer AS contrato_id,
                     {veh_sup_expr}::integer AS supervisor_id,
                     {lic_exp_expr} AS expiration_date
                 FROM {Expediente._table} v
@@ -349,7 +349,7 @@ class GestionVencimientosItem(models.Model):
                 COALESCE(c.state, 'activo')::varchar AS subject_state,
                 c.role_type::varchar AS role_type,
                 COALESCE(c.license_plate, '')::varchar AS partner_detail,
-                c.vehicle_project_id::integer AS project_id,
+                c.vehicle_contrato_id::integer AS contrato_id,
                 cv.supervisor_id::integer AS supervisor_id,
                 CASE
                     WHEN UPPER(BTRIM({con_dt_code})) = 'LIC'
@@ -388,7 +388,7 @@ class GestionVencimientosItem(models.Model):
                 COALESCE(c.state, 'activo')::varchar AS subject_state,
                 c.role_type::varchar AS role_type,
                 COALESCE(c.license_plate, '')::varchar AS partner_detail,
-                c.vehicle_project_id::integer AS project_id,
+                c.vehicle_contrato_id::integer AS contrato_id,
                 cv.supervisor_id::integer AS supervisor_id,
                 c.license_expiration_date::date AS expiration_date
             FROM {Contacto._table} c
@@ -445,7 +445,7 @@ class GestionVencimientosItem(models.Model):
                     r.subject_state,
                     r.role_type,
                     r.partner_detail,
-                    r.project_id,
+                    r.contrato_id,
                     r.supervisor_id,
                     r.expiration_date,
                     CASE
@@ -520,7 +520,8 @@ class GestionVencimientosItem(models.Model):
                     'scope_label': 'Vehículo' if is_veh else 'Contacto',
                     'subject_name': it.subject_name or '',
                     'subject_subtitle': it.subject_subtitle or '',
-                    'project': it.project_id.name if it.project_id else '',
+                    'contrato': it.contrato_id.name if it.contrato_id else '',
+                    'project': it.contrato_id.name if it.contrato_id else '',
                     'supervisor': it.supervisor_id.name if it.supervisor_id else '',
                     'secondary': secondary or '—',
                     'res_model': res_model,
@@ -641,9 +642,9 @@ class GestionVencimientosCard(models.Model):
     )
     partner_detail = fields.Char(string='Conductor / Placa', readonly=True)
 
-    project_id = fields.Many2one(
-        comodel_name='project.project',
-        string='Proyecto',
+    contrato_id = fields.Many2one(
+        comodel_name='gestion.contrato',
+        string='Contrato',
         readonly=True,
     )
     supervisor_id = fields.Many2one(
@@ -700,7 +701,7 @@ class GestionVencimientosCard(models.Model):
                     MAX(subject_subtitle)::varchar AS subject_subtitle,
                     MAX(role_type)::varchar AS role_type,
                     MAX(partner_detail)::varchar AS partner_detail,
-                    MAX(project_id)::integer AS project_id,
+                    MAX(contrato_id)::integer AS contrato_id,
                     MAX(supervisor_id)::integer AS supervisor_id,
                     semaphore,
                     MIN(severity_order)::integer AS severity_order,

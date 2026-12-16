@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. VISTAS PRINCIPALES: CONTRATOS (gestion.contrato)                 -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_contrato_list" model="ir.ui.view">
+        <field name="name">gestion.contrato.list</field>
+        <field name="model">gestion.contrato</field>
+        <field name="arch" type="xml">
+            <list string="Contratos"
+                  decoration-success="state == 'activo'"
+                  decoration-danger="state == 'vencido'"
+                  decoration-muted="state == 'cerrado'">
+                <field name="contract_number" class="fw-bold"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="contract_type_id" optional="show"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="days_to_expire" optional="show"/>
+                <field name="tarifa_count" string="Ítems Tarifa" optional="show"/>
+                <field name="fuec_last_service_number" string="Último FUEC" optional="show"/>
+                <field name="supervisor_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'activo'"
+                       decoration-info="state == 'draft'"
+                       decoration-danger="state == 'vencido'"
+                       decoration-muted="state == 'cerrado'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_contrato_kanban" model="ir.ui.view">
+        <field name="name">gestion.contrato.kanban</field>
+        <field name="model">gestion.contrato</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state">
+                <field name="name"/>
+                <field name="contract_number"/>
+                <field name="partner_id"/>
+                <field name="contract_type_id"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="tarifa_count"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong><field name="name"/></strong>
+                            <span t-if="record.contract_number.raw_value" class="badge text-bg-dark">
+                                N° <field name="contract_number"/>
+                            </span>
+                        </div>
+                        <div class="text-muted small mb-2">
+                            <div><i class="fa fa-building-o me-1"/><field name="partner_id"/></div>
+                            <div t-if="record.contract_type_id.raw_value">
+                                <i class="fa fa-tag me-1"/><field name="contract_type_id"/>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small">
+                            <span class="text-muted">Vence: <field name="date_end"/></span>
+                            <span class="badge text-bg-info"><field name="tarifa_count"/> tarifas</span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_gestion_contrato_form" model="ir.ui.view">
+        <field name="name">gestion.contrato.form</field>
+        <field name="model">gestion.contrato</field>
+        <field name="arch" type="xml">
+            <form string="Contrato">
+                <header>
+                    <button name="action_activate"
+                            string="Activar Contrato"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state == 'activo'"/>
+                    <button name="action_close"
+                            string="Cerrar Contrato"
+                            type="object"
+                            invisible="state in ('cerrado', 'draft')"/>
+                    <button name="action_draft"
+                            string="Pasar a Borrador"
+                            type="object"
+                            invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,activo,vencido,cerrado"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box"/>
+
+                    <widget name="web_ribbon" title="Vencido" bg_color="text-bg-danger" invisible="state != 'vencido'"/>
+                    <widget name="web_ribbon" title="Cerrado" bg_color="text-bg-secondary" invisible="state != 'cerrado'"/>
+
+                    <div class="oe_title">
+                        <label for="name" string="Nombre / Objeto del Contrato"/>
+                        <h1><field name="name" placeholder="Ej: Contrato Transporte Empresarial Ruta Norte"/></h1>
+                    </div>
+
+                    <group>
+                        <group string="Información Contractual">
+                            <field name="contract_number" placeholder="Ej: 0011"/>
+                            <field name="partner_id"/>
+                            <field name="partner_vat" invisible="not partner_id"/>
+                            <field name="partner_phone" invisible="not partner_id"/>
+                            <field name="contract_type_id"/>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                        </group>
+                        <group string="Vigencia y Control FUEC">
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="days_to_expire" readonly="1"/>
+                            <field name="supervisor_id" widget="many2one_avatar_user"/>
+                            <field name="fuec_last_service_number"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Ítems y Tarifas de Facturación" name="tarifas_tab">
+                            <field name="tarifa_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="code" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="vehicle_type_label" optional="show"/>
+                                    <field name="billing_mode"/>
+                                    <field name="start_time" widget="float_time"/>
+                                    <field name="end_time" widget="float_time"/>
+                                    <field name="lunch_hours" widget="float_time"/>
+                                    <field name="total_hours_day" widget="float_time"/>
+                                    <field name="base_day_value" readonly="billing_mode == 'por_hora'"/>
+                                    <field name="price_hour"/>
+                                    <field name="price_special_hour"/>
+                                    <field name="price_extra_hour"/>
+                                    <field name="applies_tolls"/>
+                                    <field name="toll_value" readonly="applies_tolls != 'aplica'" required="applies_tolls == 'aplica'"/>
+                                    <field name="km_threshold"/>
+                                    <field name="price_extra_km"/>
+                                    <field name="estimated_day_total" sum="Total Estimado Base"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Recorrido FUEC y Condiciones" name="fuec_route_tab">
+                            <group>
+                                <group string="Origen - Recorrido - Destino (FUEC)">
+                                    <field name="origin_destination" nolabel="1"
+                                           placeholder="Describe el recorrido autorizado que se imprimirá automáticamente en los FUEC de este contrato..."/>
+                                </group>
+                                <group string="Condiciones de Facturación">
+                                    <field name="billing_notes" nolabel="1"
+                                           placeholder="Fecha de corte, soportes requeridos para facturar, observaciones comerciales..."/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Observaciones" name="notes_tab">
+                            <field name="notes" placeholder="Notas internas del contrato..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gestion_contrato_search" model="ir.ui.view">
+        <field name="name">gestion.contrato.search</field>
+        <field name="model">gestion.contrato</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Contratos">
+                <field name="name"/>
+                <field name="contract_number"/>
+                <field name="partner_id"/>
+                <field name="contract_type_id"/>
+                <field name="tag_ids"/>
+                <separator/>
+                <filter string="Activos / Vigentes" name="filter_activo" domain="[('state', '=', 'activo')]"/>
+                <filter string="Vencidos" name="filter_vencido" domain="[('state', '=', 'vencido')]"/>
+                <filter string="Borrador" name="filter_draft" domain="[('state', '=', 'draft')]"/>
+                <group>
+                    <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Cliente / Contratante" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Tipo de Contrato" name="group_type" context="{'group_by': 'contract_type_id'}"/>
+                    <filter string="Supervisor" name="group_supervisor" context="{'group_by': 'supervisor_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_contrato" model="ir.actions.act_window">
+        <field name="name">Contratos</field>
+        <field name="res_model">gestion.contrato</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{'search_default_filter_activo': 1}</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 2. CATÁLOGOS: TIPOS DE CONTRATO Y ETIQUETAS                         -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_contrato_tipo_list" model="ir.ui.view">
+        <field name="name">gestion.contrato.tipo.list</field>
+        <field name="model">gestion.contrato.tipo</field>
+        <field name="arch" type="xml">
+            <list string="Tipos de Contrato" editable="bottom">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_contrato_tipo" model="ir.actions.act_window">
+        <field name="name">Tipos de Contrato</field>
+        <field name="res_model">gestion.contrato.tipo</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_gestion_contrato_tag_list" model="ir.ui.view">
+        <field name="name">gestion.contrato.tag.list</field>
+        <field name="model">gestion.contrato.tag</field>
+        <field name="arch" type="xml">
+            <list string="Etiquetas de Contrato" editable="bottom">
+                <field name="name"/>
+                <field name="color" widget="color_picker"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gestion_contrato_tag" model="ir.actions.act_window">
+        <field name="name">Etiquetas de Contrato</field>
+        <field name="res_model">gestion.contrato.tag</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 3. MENÚ PRINCIPAL DE GESTIÓN DE CONTRATOS                           -->
+    <!-- =================================================================== -->
+    <menuitem id="menu_gestion_contratos_root"
+              name="Contratos"
+              sequence="12"/>
+
+    <menuitem id="menu_gestion_contratos_list"
+              name="Contratos"
+              parent="menu_gestion_contratos_root"
+              action="action_gestion_contrato"
+              sequence="10"/>
+
+    <menuitem id="menu_gestion_contratos_config"
+              name="Configuración"
+              parent="menu_gestion_contratos_root"
+              sequence="100"/>
+
+    <menuitem id="menu_gestion_contratos_tipos"
+              name="Tipos de Contrato"
+              parent="menu_gestion_contratos_config"
+              action="action_gestion_contrato_tipo"
+              sequence="10"/>
+
+    <menuitem id="menu_gestion_contratos_tags"
+              name="Etiquetas"
+              parent="menu_gestion_contratos_config"
+              action="action_gestion_contrato_tag"
+              sequence="20"/>
+</odoo>
+

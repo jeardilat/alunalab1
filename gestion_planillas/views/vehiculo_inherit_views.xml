@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Herencia del Expediente Vehicular: Smart Button y Pestaña de Planillas/Producción -->
+    <record id="view_gestion_vehiculo_form_planillas" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.form.planillas</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="inherit_id" ref="gestion_vehiculos.view_gestion_vehiculo_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_planillas"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-clipboard">
+                    <field name="planilla_count" widget="statinfo" string="Planillas"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Planillas y Producción" name="planillas_production_tab">
+                    <group>
+                        <group string="Acumulado Operativo y Económico">
+                            <field name="total_planilla_hours" widget="float_time" readonly="1"/>
+                            <field name="total_planilla_km" readonly="1"/>
+                            <field name="total_planilla_amount" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Enlace Web Móvil Conductor">
+                            <field name="planilla_portal_url" widget="CopyClipboardChar" readonly="1"/>
+                            <div>
+                                <button name="action_share_planilla_whatsapp"
+                                        string="Enviar Planilla por WhatsApp"
+                                        type="object"
+                                        class="btn-success btn-sm"
+                                        icon="fa-whatsapp"/>
+                            </div>
+                        </group>
+                    </group>
+                    <field name="planilla_ids" readonly="1">
+                        <list decoration-success="state == 'firma_aprobada'"
+                              decoration-danger="state in ('anulada', 'error_firma')">
+                            <field name="date"/>
+                            <field name="name"/>
+                            <field name="contrato_id"/>
+                            <field name="driver_name"/>
+                            <field name="horas_trabajadas" widget="float_time" sum="Total Horas"/>
+                            <field name="km_recorridos" sum="Total Km"/>
+                            <field name="valor_peajes" sum="Total Peajes"/>
+                            <field name="total_liquidado" sum="Total Producido"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="state" widget="badge"
+                                   decoration-info="state == 'enviada'"
+                                   decoration-warning="state == 'pendiente_firma'"
+                                   decoration-success="state == 'firma_aprobada'"
+                                   decoration-danger="state in ('anulada', 'error_firma')"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 2. Smart Button Planillas en la ficha del Contrato -->
+    <record id="view_gestion_contrato_form_planillas" model="ir.ui.view">
+        <field name="name">gestion.contrato.form.planillas</field>
+        <field name="model">gestion.contrato</field>
+        <field name="inherit_id" ref="gestion_contratos.view_gestion_contrato_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_planillas"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-clipboard">
+                    <field name="planilla_count" widget="statinfo" string="Planillas"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

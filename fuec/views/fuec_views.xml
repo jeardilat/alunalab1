@@ -18,7 +18,7 @@
                        optional="show"/>
                 <field name="driver_1_id" optional="show"/>
                 <field name="operation_card" optional="hide"/>
-                <field name="project_id" optional="show"/>
+                <field name="contrato_id" optional="show"/>
                 <field name="contract_type_id" optional="show"/>
                 <field name="contract_number" optional="show"/>
                 <field name="service_number" optional="show"/>
@@ -186,7 +186,7 @@
                             <field name="max_document_expiration_label"
                                    readonly="1"
                                    invisible="not max_document_expiration_label"/>
-                            <field name="project_id"
+                            <field name="contrato_id"
                                    options="{'no_create': True}"
                                    readonly="state != 'draft'"/>
                             <field name="contract_type_id" readonly="1"/>
@@ -199,7 +199,7 @@
                                    readonly="state != 'draft'"/>
                             <field name="contract_start_date" readonly="1"/>
                             <field name="contract_end_date" readonly="1"/>
-                            <field name="project_tag_ids"
+                            <field name="contrato_tag_ids"
                                    widget="many2many_tags"
                                    options="{'color_field': 'color'}"
                                    readonly="1"/>
@@ -270,7 +270,7 @@
                 <field name="vehicle_id"/>
                 <field name="driver_1_id"/>
                 <field name="driver_2_id"/>
-                <field name="project_id"/>
+                <field name="contrato_id"/>
                 <field name="contract_type_id"/>
                 <field name="contract_number"/>
                 <field name="service_number"/>
@@ -287,7 +287,7 @@
                 <group>
                     <filter string="Estado" name="group_by_state" context="{'group_by': 'state'}"/>
                     <filter string="Tipo Contrato" name="group_by_contract_type" context="{'group_by': 'contract_type_id'}"/>
-                    <filter string="Proyecto" name="group_by_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Contrato" name="group_by_contrato" context="{'group_by': 'contrato_id'}"/>
                     <filter string="Vehículo" name="group_by_vehicle" context="{'group_by': 'vehicle_id'}"/>
                 </group>
             </search>
@@ -330,10 +330,4 @@
               action="action_fuec_config_settings"
               groups="base.group_system"
               sequence="10"/>
-
-    <menuitem id="menu_fuec_contract_types"
-              name="Tipos de Contrato"
-              parent="menu_fuec_config"
-              action="action_fuec_contract_type"
-              sequence="20"/>
 </odoo>

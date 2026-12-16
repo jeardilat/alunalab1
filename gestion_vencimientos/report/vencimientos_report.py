@@ -15,7 +15,7 @@ class ReportVencimientosMatrix(models.AbstractModel):
             tab=filters.get('tab', 'vehicles'),
             only_active=filters.get('only_active', True),
             search_query=filters.get('search_query', ''),
-            project_filter=filters.get('project_filter', ''),
+            contrato_filter=filters.get('contrato_filter', ''),
             supervisor_filter=filters.get('supervisor_filter', ''),
             role_filter=filters.get('role_filter', ''),
             status_filter=filters.get('status_filter', 'all'),
@@ -81,7 +81,7 @@ class ReportVencimientosEjecutivo(models.AbstractModel):
             items,
             key=lambda it: (
                 (it.supervisor_id.name or 'ZZZ').lower(),
-                (it.project_id.name or 'ZZZ').lower(),
+                (it.contrato_id.name or 'ZZZ').lower(),
                 it.severity_order or 9,
                 it.expiration_date or fields.Date.from_string('2999-12-31'),
                 (it.subject_name or '').lower(),
@@ -92,11 +92,11 @@ class ReportVencimientosEjecutivo(models.AbstractModel):
         groups_map = {}
         ordered_groups = []
         for it in sorted_items:
-            proj_name = it.project_id.name if it.project_id else 'Sin Proyecto'
+            proj_name = it.contrato_id.name if it.contrato_id else 'Sin Contrato'
             sup_name = it.supervisor_id.name if it.supervisor_id else 'N/A'
             if proj_name not in groups_map:
                 entry = {
-                    'project': proj_name,
+                    'contrato': proj_name,
                     'supervisor': sup_name,
                     'rojo_count': 0,
                     'naranja_count': 0,

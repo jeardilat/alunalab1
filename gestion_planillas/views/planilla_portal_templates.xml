@@ -1,0 +1,596 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. APP WEB MÓVIL EN 2 PASOS (INICIAR LABOR -> FINALIZAR LABOR)       -->
+    <!-- =================================================================== -->
+    <template id="planilla_mobile_form" name="App Planilla Diaria Conductor">
+        <t t-set="title">Planilla Diaria</t>
+        <t t-set="head">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+            <meta name="mobile-web-app-capable" content="yes"/>
+            <meta name="apple-mobile-web-app-capable" content="yes"/>
+            <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+            <meta name="theme-color" content="#0f172a"/>
+            <link rel="manifest" href="/planilla/manifest.webmanifest"/>
+        </t>
+        <t t-call="web.layout">
+            <link rel="stylesheet" href="/gestion_operativa/static/src/css/preoperacional_mobile.css?v=2"/>
+
+            <div class="op_page_bg">
+                <div class="op_wrap">
+                    <header class="op_hero">
+                        <div class="op_hero_top">
+                            <span class="op_hero_badge">App Conductor · <t t-out="today_str"/></span>
+                            <span id="liveClockPill" class="op_hero_counter is_ok">
+                                Hora Oficial: <t t-out="server_time_str"/>
+                            </span>
+                        </div>
+                        <h1>Planilla Diaria de Operación</h1>
+                        <p>Registra el inicio y cierre de tu jornada con un toque. El sistema captura la hora oficial automáticamente.</p>
+                    </header>
+
+                    <div t-if="error_message" class="op_alert op_alert_danger" style="display:flex;">
+                        <span class="op_alert_icon">!</span>
+                        <div>
+                            <strong>Atención:</strong>
+                            <t t-out="error_message"/>
+                        </div>
+                    </div>
+
+                    <!-- PASO 0: IDENTIFICACIÓN DE PLACA Y CÉDULA -->
+                    <section class="op_card">
+                        <div class="op_card_hdr">
+                            <div class="op_card_title_group">
+                                <span class="op_step_num">1</span>
+                                <h2 class="op_card_title">Identificación del Vehículo y Conductor</h2>
+                            </div>
+                        </div>
+
+                        <div class="op_grid_2">
+                            <div class="op_field">
+                                <label for="placaInput">Placa del Vehículo *</label>
+                                <input id="placaInput" type="text" class="op_input op_input_plate"
+                                       required="required" list="activePlatesList" placeholder="Ej: DGV115"
+                                       autocomplete="off" t-att-value="prefill_plate or ''"/>
+                                <datalist id="activePlatesList">
+                                    <t t-foreach="active_plates" t-as="pl">
+                                        <option t-att-value="pl"/>
+                                    </t>
+                                </datalist>
+                            </div>
+
+                            <div class="op_field">
+                                <label for="cedulaInput">Cédula del Conductor *</label>
+                                <input id="cedulaInput" type="tel" class="op_input"
+                                       required="required" placeholder="Número sin puntos" autocomplete="off"/>
+                            </div>
+                        </div>
+
+                        <div id="vehicleBox" class="op_alert op_alert_success"/>
+                        <div id="preopGateBox" class="op_alert op_alert_warning"/>
+                        <div id="driverBox" class="op_alert op_alert_success"/>
+
+                        <div id="goPreopWrap" style="display:none; margin-top:12px;">
+                            <a id="goPreopLink" href="/preoperacional" class="op_submit_btn is_warning">
+                                Ir a diligenciar Preoperacional de hoy primero
+                            </a>
+                        </div>
+                    </section>
+
+                    <!-- MODO A: INICIAR LABOR -->
+                    <form id="startShiftForm" action="/planilla/start" method="post" style="display:none;">
+                        <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                        <input type="hidden" id="startPlacaHidden" name="placa"/>
+                        <input type="hidden" id="startCedulaHidden" name="cedula"/>
+
+                        <section class="op_card">
+                            <div class="op_card_hdr">
+                                <div class="op_card_title_group">
+                                    <span class="op_step_num">2</span>
+                                    <h2 class="op_card_title">Inicio de Jornada</h2>
+                                </div>
+                                <span class="op_hero_badge" style="background:#dbeafe; color:#1e40af; border-color:#93c5fd;">
+                                    Hora automática al pulsar botón
+                                </span>
+                            </div>
+
+                            <div class="op_field">
+                                <label for="kmInicialInput">Kilometraje Inicial (Tablero) *</label>
+                                <input id="kmInicialInput" name="km_inicial" type="number" min="0" step="1"
+                                       class="op_input" required="required" placeholder="Ej: 14255"/>
+                                <small id="kmInicialHint" class="op_hint"/>
+                                <!-- Alerta visual instantánea si el kilometraje inicial es menor al último registrado -->
+                                <div id="kmInicialAlertBox" class="op_alert op_alert_danger"/>
+                            </div>
+                        </section>
+
+                        <div class="op_submit_bar">
+                            <button type="submit" id="btnStartShift" class="op_submit_btn" style="background:#16a34a;">
+                                ▶ Iniciar Labor (Registrar Hora Actual)
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- MODO B: FINALIZAR LABOR -->
+                    <form id="finishShiftForm" action="/planilla/finish" method="post" enctype="multipart/form-data" style="display:none;">
+                        <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                        <input type="hidden" id="finishPlacaHidden" name="placa"/>
+                        <input type="hidden" id="finishCedulaHidden" name="cedula"/>
+
+                        <section class="op_card" style="border-left:5px solid #2563eb;">
+                            <div class="op_card_hdr">
+                                <div class="op_card_title_group">
+                                    <span class="op_step_num">2</span>
+                                    <h2 class="op_card_title">Jornada en Curso · Cierre de Salida</h2>
+                                </div>
+                            </div>
+
+                            <div id="openShiftSummary" class="op_alert op_alert_success" style="display:flex; margin-top:0; margin-bottom:14px;"/>
+
+                            <div class="op_grid_2">
+                                <div class="op_field">
+                                    <label for="kmFinalInput">Kilometraje Final (Tablero) *</label>
+                                    <input id="kmFinalInput" name="km_final" type="number" min="0" step="1"
+                                           class="op_input" required="required" placeholder="Digita el km actual"/>
+                                    <small id="kmFinalHint" class="op_hint"/>
+                                    <!-- Alerta visual instantánea si el kilometraje final es menor al inicial o inusualmente alto -->
+                                    <div id="kmFinalAlertBox" class="op_alert op_alert_danger"/>
+                                </div>
+
+                                <div class="op_field">
+                                    <label>Tipo de Jornada</label>
+                                    <div style="padding-top:10px;">
+                                        <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin:0; cursor:pointer;">
+                                            <input type="checkbox" name="is_special_trip" value="1"/>
+                                            <span>¿Trayecto Especial? (Nocturno / Festivo)</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="op_field" style="margin-top:12px;">
+                                <label class="op_photo_btn">
+                                    <span>📷 Adjuntar Soporte / Recibo de Peaje (opcional)</span>
+                                    <input type="file" name="support_photo" class="op_file_hidden" accept="image/*" capture="environment"/>
+                                </label>
+                            </div>
+
+                            <div class="op_field" style="margin-top:12px;">
+                                <label for="obsFinishInput">Observaciones (opcional)</label>
+                                <textarea id="obsFinishInput" name="observations" rows="2" class="op_input"
+                                          placeholder="Novedades del recorrido o peajes pagados..."/>
+                            </div>
+
+                            <div class="op_field" style="margin-top:12px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                    <label style="margin:0;">Firma del Conductor:</label>
+                                    <button type="button" id="btnClearSig" class="op_btn_ghost">Borrar firma</button>
+                                </div>
+                                <div class="op_sig_wrap">
+                                    <canvas id="sigCanvas" class="op_sig_pad"/>
+                                    <span id="sigPlaceholder" class="op_sig_placeholder">Firme aquí</span>
+                                </div>
+                                <input type="hidden" id="sigInput" name="driver_signature"/>
+                            </div>
+                        </section>
+
+                        <div class="op_submit_bar">
+                            <button type="submit" id="btnFinishShift" class="op_submit_btn is_danger">
+                                ■ Finalizar Labor (Registrar Hora de Salida)
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <script>
+                (function () {
+                    const placaInput = document.getElementById("placaInput");
+                    const cedulaInput = document.getElementById("cedulaInput");
+                    const vehicleBox = document.getElementById("vehicleBox");
+                    const preopGateBox = document.getElementById("preopGateBox");
+                    const driverBox = document.getElementById("driverBox");
+                    const goPreopWrap = document.getElementById("goPreopWrap");
+                    const goPreopLink = document.getElementById("goPreopLink");
+                    const liveClockPill = document.getElementById("liveClockPill");
+
+                    const startShiftForm = document.getElementById("startShiftForm");
+                    const startPlacaHidden = document.getElementById("startPlacaHidden");
+                    const startCedulaHidden = document.getElementById("startCedulaHidden");
+                    const kmInicialInput = document.getElementById("kmInicialInput");
+                    const kmInicialHint = document.getElementById("kmInicialHint");
+                    const kmInicialAlertBox = document.getElementById("kmInicialAlertBox");
+                    const btnStartShift = document.getElementById("btnStartShift");
+
+                    const finishShiftForm = document.getElementById("finishShiftForm");
+                    const finishPlacaHidden = document.getElementById("finishPlacaHidden");
+                    const finishCedulaHidden = document.getElementById("finishCedulaHidden");
+                    const openShiftSummary = document.getElementById("openShiftSummary");
+                    const kmFinalInput = document.getElementById("kmFinalInput");
+                    const kmFinalHint = document.getElementById("kmFinalHint");
+                    const kmFinalAlertBox = document.getElementById("kmFinalAlertBox");
+                    const btnFinishShift = document.getElementById("btnFinishShift");
+
+                    let timer = null;
+                    let currentLastOdometer = 0;
+                    let currentStartKm = 0;
+                    const MAX_DAILY_KM_WARNING = 1500;
+
+                    function updateClock() {
+                        const now = new Date();
+                        const hh = String(now.getHours()).padStart(2, "0");
+                        const mm = String(now.getMinutes()).padStart(2, "0");
+                        const ss = String(now.getSeconds()).padStart(2, "0");
+                        liveClockPill.textContent = "Hora Actual: " + hh + ":" + mm + ":" + ss;
+                    }
+                    setInterval(updateClock, 1000);
+                    updateClock();
+
+                    function setBox(box, visible, cls, icon, title, msg) {
+                        if (!visible) {
+                            box.style.display = "none";
+                            return;
+                        }
+                        box.className = "op_alert " + cls;
+                        box.style.display = "flex";
+                        box.textContent = "";
+                        const sp = document.createElement("span");
+                        sp.className = "op_alert_icon";
+                        sp.textContent = icon;
+                        const div = document.createElement("div");
+                        const st = document.createElement("strong");
+                        st.textContent = title + " ";
+                        div.appendChild(st);
+                        div.appendChild(document.createTextNode(msg));
+                        box.appendChild(sp);
+                        box.appendChild(div);
+                    }
+
+                    // Validación visual en tiempo real para Kilometraje Inicial (Iniciar Labor)
+                    function validateKmInicial() {
+                        const raw = (kmInicialInput.value || "").trim();
+                        if (!raw) {
+                            setBox(kmInicialAlertBox, false);
+                            btnStartShift.disabled = false;
+                            return true;
+                        }
+                        const val = Number(raw);
+                        if (Number.isNaN(val) || val &lt; 0) {
+                            setBox(
+                                kmInicialAlertBox, true, "op_alert_danger", "✕",
+                                "Kilometraje inválido:", "Ingresa un número positivo."
+                            );
+                            btnStartShift.disabled = true;
+                            return false;
+                        }
+                        if (val &lt; currentLastOdometer) {
+                            setBox(
+                                kmInicialAlertBox, true, "op_alert_danger", "✕",
+                                "Kilometraje incorrecto:",
+                                "El kilometraje inicial (" + Math.round(val) + " km) no puede ser menor al último odómetro registrado (" + currentLastOdometer + " km)."
+                            );
+                            btnStartShift.disabled = true;
+                            return false;
+                        }
+                        setBox(kmInicialAlertBox, false);
+                        btnStartShift.disabled = false;
+                        return true;
+                    }
+
+                    // Validación visual en tiempo real para Kilometraje Final (Finalizar Labor)
+                    function validateKmFinal() {
+                        const raw = (kmFinalInput.value || "").trim();
+                        if (!raw) {
+                            setBox(kmFinalAlertBox, false);
+                            btnFinishShift.disabled = false;
+                            return true;
+                        }
+                        const val = Number(raw);
+                        if (Number.isNaN(val) || val &lt; 0) {
+                            setBox(
+                                kmFinalAlertBox, true, "op_alert_danger", "✕",
+                                "Kilometraje inválido:", "Ingresa un número positivo."
+                            );
+                            btnFinishShift.disabled = true;
+                            return false;
+                        }
+                        if (val &lt; currentStartKm) {
+                            setBox(
+                                kmFinalAlertBox, true, "op_alert_danger", "✕",
+                                "Kilometraje incorrecto:",
+                                "El kilometraje final (" + Math.round(val) + " km) no puede ser menor al kilometraje inicial (" + currentStartKm + " km)."
+                            );
+                            btnFinishShift.disabled = true;
+                            return false;
+                        }
+                        const diff = Math.round(val - currentStartKm);
+                        if (diff &gt; MAX_DAILY_KM_WARNING) {
+                            setBox(
+                                kmFinalAlertBox, true, "op_alert_warning", "!",
+                                "Verifica el kilometraje:",
+                                "Estás registrando " + diff + " km en una sola jornada. Revisa que no hayas digitado un número de más."
+                            );
+                            btnFinishShift.disabled = false;
+                            return true;
+                        }
+                        setBox(
+                            kmFinalAlertBox, true, "op_alert_success", "✓",
+                            "Recorrido válido:", diff + " km recorridos en esta jornada."
+                        );
+                        btnFinishShift.disabled = false;
+                        return true;
+                    }
+
+                    kmInicialInput.addEventListener("input", validateKmInicial);
+                    kmInicialInput.addEventListener("change", validateKmInicial);
+                    kmFinalInput.addEventListener("input", validateKmFinal);
+                    kmFinalInput.addEventListener("change", validateKmFinal);
+
+                    async function validateState() {
+                        const placa = (placaInput.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                        placaInput.value = placa;
+                        const cedula = (cedulaInput.value || "").trim();
+
+                        startPlacaHidden.value = placa;
+                        startCedulaHidden.value = cedula;
+                        finishPlacaHidden.value = placa;
+                        finishCedulaHidden.value = cedula;
+
+                        if (!placa &amp;&amp; !cedula) {
+                            setBox(vehicleBox, false);
+                            setBox(preopGateBox, false);
+                            setBox(driverBox, false);
+                            goPreopWrap.style.display = "none";
+                            startShiftForm.style.display = "none";
+                            finishShiftForm.style.display = "none";
+                            return;
+                        }
+
+                        try {
+                            const resp = await fetch("/planilla/api/validate", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ placa, cedula }),
+                            });
+                            const data = await resp.json();
+
+                            if (cedula) {
+                                if (data.driver_ok) {
+                                    setBox(driverBox, true, "op_alert_success", "✓", "Conductor:", data.driver_name);
+                                } else {
+                                    setBox(driverBox, true, "op_alert_danger", "✕", "Cédula no registrada:", cedula);
+                                }
+                            } else {
+                                setBox(driverBox, false);
+                            }
+
+                            if (!placa) return;
+
+                            if (!data.vehicle_ok) {
+                                setBox(vehicleBox, true, "op_alert_danger", "✕", "Placa no encontrada:", placa);
+                                setBox(preopGateBox, false);
+                                goPreopWrap.style.display = "none";
+                                startShiftForm.style.display = "none";
+                                finishShiftForm.style.display = "none";
+                                return;
+                            }
+
+                            setBox(
+                                vehicleBox, true, "op_alert_success", "✓",
+                                "Vehículo " + data.vehicle_plate + ":",
+                                "Contrato " + data.vehicle_contrato
+                            );
+
+                            if (!data.preop_ok) {
+                                setBox(preopGateBox, true, "op_alert_danger", "✕", "Bloqueado:", data.preop_msg);
+                                goPreopLink.href = "/preoperacional/" + data.vehicle_plate;
+                                goPreopWrap.style.display = "block";
+                                startShiftForm.style.display = "none";
+                                finishShiftForm.style.display = "none";
+                                return;
+                            }
+
+                            setBox(preopGateBox, true, "op_alert_success", "✓", "Habilitado:", data.preop_msg);
+                            goPreopWrap.style.display = "none";
+
+                            if (data.has_open_shift) {
+                                startShiftForm.style.display = "none";
+                                finishShiftForm.style.display = "block";
+                                if (!cedulaInput.value &amp;&amp; data.driver_vat) {
+                                    cedulaInput.value = data.driver_vat;
+                                    finishCedulaHidden.value = data.driver_vat;
+                                }
+                                currentStartKm = Number(data.km_inicial || 0);
+                                setBox(
+                                    openShiftSummary, true, "op_alert_success", "⏱",
+                                    "Labor iniciada a las " + data.hora_inicio_str + ":",
+                                    "Km Inicial: " + currentStartKm + " km · Conductor: " + data.driver_name
+                                );
+                                kmFinalInput.min = String(currentStartKm);
+                                kmFinalHint.textContent = "Debe ser igual o mayor a " + currentStartKm + " km";
+                                validateKmFinal();
+                                resizeCanvas();
+                            } else {
+                                finishShiftForm.style.display = "none";
+                                startShiftForm.style.display = "block";
+                                currentLastOdometer = Number(data.last_odometer || 0);
+                                if (!kmInicialInput.value &amp;&amp; currentLastOdometer) {
+                                    kmInicialInput.value = String(currentLastOdometer);
+                                }
+                                kmInicialInput.min = String(currentLastOdometer);
+                                kmInicialHint.textContent = "Último odómetro registrado: " + currentLastOdometer + " km";
+                                validateKmInicial();
+                            }
+                        } catch (err) {
+                            console.error(err);
+                        }
+                    }
+
+                    function schedule() {
+                        clearTimeout(timer);
+                        timer = setTimeout(validateState, 300);
+                    }
+                    placaInput.addEventListener("input", schedule);
+                    cedulaInput.addEventListener("input", schedule);
+                    if (placaInput.value) validateState();
+
+                    const canvas = document.getElementById("sigCanvas");
+                    const sigInput = document.getElementById("sigInput");
+                    const sigPlaceholder = document.getElementById("sigPlaceholder");
+                    const ctx = canvas.getContext("2d");
+                    let drawing = false;
+                    let hasInk = false;
+
+                    function resizeCanvas() {
+                        const rect = canvas.getBoundingClientRect();
+                        if (!rect.width) return;
+                        canvas.width = rect.width;
+                        canvas.height = rect.height || 150;
+                        ctx.lineWidth = 2.5;
+                        ctx.lineCap = "round";
+                        ctx.strokeStyle = "#0f172a";
+                    }
+                    window.addEventListener("resize", () => { if (!hasInk) resizeCanvas(); });
+
+                    function getPos(ev) {
+                        const rect = canvas.getBoundingClientRect();
+                        const pt = ev.touches ? ev.touches[0] : ev;
+                        return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+                    }
+                    canvas.addEventListener("mousedown", (ev) => {
+                        drawing = true;
+                        const p = getPos(ev);
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        if (sigPlaceholder) sigPlaceholder.style.display = "none";
+                    });
+                    canvas.addEventListener("mousemove", (ev) => {
+                        if (!drawing) return;
+                        const p = getPos(ev);
+                        ctx.lineTo(p.x, p.y);
+                        ctx.stroke();
+                        hasInk = true;
+                    });
+                    window.addEventListener("mouseup", () => { drawing = false; });
+                    canvas.addEventListener("touchstart", (ev) => {
+                        drawing = true;
+                        const p = getPos(ev);
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        if (sigPlaceholder) sigPlaceholder.style.display = "none";
+                    }, { passive: true });
+                    canvas.addEventListener("touchmove", (ev) => {
+                        if (!drawing) return;
+                        ev.preventDefault();
+                        const p = getPos(ev);
+                        ctx.lineTo(p.x, p.y);
+                        ctx.stroke();
+                        hasInk = true;
+                    }, { passive: false });
+                    window.addEventListener("touchend", () => { drawing = false; });
+
+                    document.getElementById("btnClearSig").addEventListener("click", () => {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        hasInk = false;
+                        sigInput.value = "";
+                        if (sigPlaceholder) sigPlaceholder.style.display = "block";
+                    });
+
+                    startShiftForm.addEventListener("submit", (ev) => {
+                        if (!validateKmInicial()) {
+                            ev.preventDefault();
+                            kmInicialInput.focus();
+                            return;
+                        }
+                        startPlacaHidden.value = placaInput.value;
+                        startCedulaHidden.value = cedulaInput.value;
+                        btnStartShift.disabled = true;
+                        btnStartShift.textContent = "Registrando inicio de labor...";
+                    });
+
+                    finishShiftForm.addEventListener("submit", (ev) => {
+                        if (!validateKmFinal()) {
+                            ev.preventDefault();
+                            kmFinalInput.focus();
+                            return;
+                        }
+                        finishPlacaHidden.value = placaInput.value;
+                        finishCedulaHidden.value = cedulaInput.value;
+                        if (hasInk) {
+                            sigInput.value = canvas.toDataURL("image/png");
+                        }
+                        btnFinishShift.disabled = true;
+                        btnFinishShift.textContent = "Finalizando labor...";
+                    });
+                })();
+            </script>
+        </t>
+    </template>
+
+    <!-- =================================================================== -->
+    <!-- 2. PANTALLA DE CONFIRMACIÓN (INICIO O CIERRE DE JORNADA)            -->
+    <!-- =================================================================== -->
+    <template id="planilla_mobile_success" name="Confirmación Planilla Diaria">
+        <t t-set="title">Planilla Diaria</t>
+        <t t-set="head">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+            <meta name="theme-color" content="#0f172a"/>
+        </t>
+        <t t-call="web.layout">
+            <link rel="stylesheet" href="/gestion_operativa/static/src/css/preoperacional_mobile.css?v=2"/>
+
+            <div class="op_page_bg">
+                <div class="op_wrap op_success_wrap">
+                    <div class="op_card op_success_card">
+                        <div class="op_result_icon is_ok">✓</div>
+
+                        <t t-if="step_mode == 'started'">
+                            <h1 class="op_success_title">¡Labor Iniciada!</h1>
+                            <p class="op_success_sub">
+                                <strong><t t-out="planilla.license_plate"/></strong> · <t t-out="planilla.driver_name"/> · <t t-out="planilla.date"/>
+                            </p>
+
+                            <div class="op_status_banner is_ok">
+                                HORA OFICIAL DE INICIO REGISTRADA: <t t-out="stamped_time"/>
+                            </div>
+
+                            <div class="op_summary_box is_warn" style="text-align:left;">
+                                <strong>Datos bloqueados de tu jornada:</strong>
+                                <div class="op_preline">
+                                    • Referencia: <t t-out="planilla.name"/>
+                                    • Hora Inicio: <t t-out="stamped_time"/>
+                                    • Kilometraje Inicial: <t t-out="int(planilla.km_inicial)"/> km
+                                    • Al terminar tu turno, vuelve a abrir este mismo enlace para pulsar <strong>Finalizar Labor</strong>.
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-else="">
+                            <h1 class="op_success_title">¡Labor Finalizada!</h1>
+                            <p class="op_success_sub">
+                                <strong><t t-out="planilla.license_plate"/></strong> · <t t-out="planilla.driver_name"/> · <t t-out="planilla.date"/>
+                            </p>
+
+                            <div class="op_status_banner is_ok">
+                                JORNADA CERRADA Y ENVIADA A SUPERVISIÓN · <t t-out="planilla.name"/>
+                            </div>
+
+                            <div class="op_summary_box is_warn" style="text-align:left;">
+                                <strong>Resumen oficial de tu jornada:</strong>
+                                <div class="op_preline">
+                                    • Hora Inicio: <t t-out="planilla.hora_inicio_str"/> · Hora Salida: <t t-out="stamped_time"/>
+                                    • Horas netas trabajadas: <t t-out="'%.2f' % planilla.horas_trabajadas"/> h
+                                    • Kilometraje: <t t-out="int(planilla.km_inicial)"/> km → <t t-out="int(planilla.km_final)"/> km (<t t-out="int(planilla.km_recorridos)"/> km recorridos)
+                                </div>
+                            </div>
+                        </t>
+
+                        <a t-att-href="'/planilla/%s' % (planilla.license_plate or '')" class="op_submit_btn op_link_btn">
+                            Volver a la App de Planilla
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

@@ -114,10 +114,10 @@ class GestionContacto(models.Model):
         store=True,
         readonly=True,
     )
-    vehicle_project_id = fields.Many2one(
-        comodel_name='project.project',
-        string='Proyecto del Vehículo',
-        related='expediente_id.project_id',
+    vehicle_contrato_id = fields.Many2one(
+        comodel_name='gestion.contrato',
+        string='Contrato del Vehículo',
+        related='expediente_id.contrato_id',
         store=True,
         readonly=True,
     )

@@ -146,7 +146,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
         tab='vehicles',
         only_active=True,
         search_query='',
-        project_filter='',
+        contrato_filter='',
         supervisor_filter='',
         role_filter='',
         status_filter='all',
@@ -158,7 +158,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
             'tab': tab,
             'only_active': bool(only_active),
             'search_query': search_query or '',
-            'project_filter': project_filter or '',
+            'contrato_filter': contrato_filter or '',
             'supervisor_filter': supervisor_filter or '',
             'role_filter': role_filter or '',
             'status_filter': status_filter or 'all',
@@ -176,7 +176,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
         tab='vehicles',
         only_active=True,
         search_query='',
-        project_filter='',
+        contrato_filter='',
         supervisor_filter='',
         role_filter='',
         status_filter='all',
@@ -223,7 +223,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
             else:
                 if query_norm and query_norm not in (row.get('search_blob') or ''):
                     continue
-                if project_filter and row.get('project') != project_filter:
+                if contrato_filter and row.get('contrato') != contrato_filter:
                     continue
                 if supervisor_filter and row.get('supervisor') != supervisor_filter:
                     continue
@@ -248,7 +248,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
         filtered_rows.sort(
             key=lambda r: (
                 (r.get('supervisor') or 'Sin Supervisor').lower(),
-                (r.get('project') or 'Sin Proyecto').lower(),
+                (r.get('contrato') or 'Sin Contrato').lower(),
                 (r.get('primary_label') or '').lower(),
             )
         )
@@ -257,11 +257,11 @@ class GestionVencimientosDashboard(models.AbstractModel):
         groups_map = {}
         ordered_groups = []
         for row in filtered_rows:
-            proj_name = row.get('project') or 'Sin Proyecto'
+            proj_name = row.get('contrato') or 'Sin Contrato'
             sup_name = row.get('supervisor') or 'N/A'
             if proj_name not in groups_map:
                 group_entry = {
-                    'project': proj_name,
+                    'contrato': proj_name,
                     'supervisor': sup_name,
                     'rows': [],
                 }
@@ -365,7 +365,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
                 contact_lic_by_partner[c.partner_id.id] = c.license_expiration_date
 
         rows = []
-        projects_set = set()
+        contratos_set = set()
         supervisors_set = set()
 
         for exp in expedientes:
@@ -435,10 +435,10 @@ class GestionVencimientosDashboard(models.AbstractModel):
             elif 'body_type_id' in exp._fields and exp.body_type_id:
                 vehicle_category = exp.body_type_id.name
 
-            project_name = exp.project_id.name if exp.project_id else ''
+            project_name = exp.contrato_id.name if exp.contrato_id else ''
             supervisor_name = exp.supervisor_id.name if exp.supervisor_id else ''
             if project_name:
-                projects_set.add(project_name)
+                contratos_set.add(project_name)
             if supervisor_name:
                 supervisors_set.add(supervisor_name)
 
@@ -451,7 +451,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
                 'category': vehicle_category,
                 'vehicle_class': vehicle_class,
                 'driver_name': exp.driver_1_id.name if exp.driver_1_id else '',
-                'project': project_name,
+                'contrato': project_name,
                 'supervisor': supervisor_name,
                 'nearest_date': exp.nearest_expiration_date.strftime('%d-%m-%Y') if exp.nearest_expiration_date else '',
                 'nearest_label': exp.nearest_expiration_label or '',
@@ -467,7 +467,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
         return {
             'columns': columns,
             'rows': rows,
-            'projects': sorted(projects_set),
+            'contratos': sorted(contratos_set),
             'supervisors': sorted(supervisors_set),
         }
 
@@ -506,7 +506,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
                     c_map[doc.doc_type_id.id] = doc
 
         rows = []
-        projects_set = set()
+        contratos_set = set()
         supervisors_set = set()
         roles_set = set()
 
@@ -542,12 +542,12 @@ class GestionVencimientosDashboard(models.AbstractModel):
             worst_color, alert_counts = self._summarize_row_alerts(cells)
 
             role_label = self.ROLE_LABELS.get(c.role_type, c.role_type or '')
-            project_name = c.vehicle_project_id.name if c.vehicle_project_id else ''
+            project_name = c.vehicle_contrato_id.name if c.vehicle_contrato_id else ''
             supervisor_name = c.expediente_id.supervisor_id.name if (c.expediente_id and c.expediente_id.supervisor_id) else ''
             plate = c.license_plate or ''
 
             if project_name:
-                projects_set.add(project_name)
+                contratos_set.add(project_name)
             if supervisor_name:
                 supervisors_set.add(supervisor_name)
             if role_label:
@@ -563,7 +563,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
                 'plate': plate,
                 'state': c.state or '',
                 'state_label': self.STATE_LABELS.get(c.state, c.state or ''),
-                'project': project_name,
+                'contrato': project_name,
                 'supervisor': supervisor_name,
                 'nearest_date': c.nearest_expiration_date.strftime('%d-%m-%Y') if c.nearest_expiration_date else '',
                 'nearest_label': c.nearest_expiration_label or '',
@@ -578,7 +578,7 @@ class GestionVencimientosDashboard(models.AbstractModel):
         return {
             'columns': columns,
             'rows': rows,
-            'projects': sorted(projects_set),
+            'contratos': sorted(contratos_set),
             'supervisors': sorted(supervisors_set),
             'roles': sorted(roles_set),
         }

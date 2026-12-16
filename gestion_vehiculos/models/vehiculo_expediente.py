@@ -65,15 +65,15 @@ class GestionVehiculo(models.Model):
     # -------------------------------------------------------------------------
     # OPERACIÓN, CONDUCTORES Y LICENCIAS DE CONDUCCIÓN
     # -------------------------------------------------------------------------
-    project_id = fields.Many2one(
-        comodel_name='project.project',
-        string='Proyecto',
+    contrato_id = fields.Many2one(
+        comodel_name='gestion.contrato',
+        string='Contrato',
         tracking=True,
     )
     supervisor_id = fields.Many2one(
         comodel_name='res.users',
         string='Supervisor',
-        related='project_id.user_id',
+        related='contrato_id.supervisor_id',
         store=True,
         readonly=True,
         tracking=True,

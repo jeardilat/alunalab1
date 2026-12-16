@@ -29,10 +29,10 @@ class GestionVehiculoConductorHistorial(models.Model):
         store=True,
         readonly=True,
     )
-    project_id = fields.Many2one(
-        comodel_name='project.project',
-        string='Proyecto',
-        related='expediente_id.project_id',
+    contrato_id = fields.Many2one(
+        comodel_name='gestion.contrato',
+        string='Contrato',
+        related='expediente_id.contrato_id',
         store=True,
         readonly=True,
     )

@@ -155,11 +155,11 @@
                 </div>
 
                 <select class="form-select form-select-sm gv_filter_select"
-                        t-att-value="this.state.projectFilter"
+                        t-att-value="this.state.contratoFilter"
                         t-on-change="(ev) => this.onProjectChange(ev)">
-                    <option value="">Todos los Proyectos</option>
-                    <t t-foreach="this.currentSection.projects || []" t-as="proj" t-key="proj">
-                        <option t-att-value="proj" t-att-selected="this.state.projectFilter === proj">
+                    <option value="">Todos los Contratos</option>
+                    <t t-foreach="this.currentSection.contratos || []" t-as="proj" t-key="proj">
+                        <option t-att-value="proj" t-att-selected="this.state.contratoFilter === proj">
                             <t t-out="proj"/>
                         </option>
                     </t>
@@ -276,7 +276,7 @@
                                     </td>
                                 </t>
 
-                                <td class="gv_meta_cell"><t t-out="row.project || '—'"/></td>
+                                <td class="gv_meta_cell"><t t-out="row.contrato || '—'"/></td>
                                 <td class="gv_meta_cell"><t t-out="row.supervisor || '—'"/></td>
                             </tr>
                         </t>

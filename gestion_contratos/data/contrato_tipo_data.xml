@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="contrato_tipo_empresarial" model="gestion.contrato.tipo">
+            <field name="code">EMP</field>
+            <field name="name">Transporte Empresarial</field>
+        </record>
+        <record id="contrato_tipo_escolar" model="gestion.contrato.tipo">
+            <field name="code">ESC</field>
+            <field name="name">Transporte Escolar</field>
+        </record>
+        <record id="contrato_tipo_turismo" model="gestion.contrato.tipo">
+            <field name="code">TUR</field>
+            <field name="name">Transporte Turístico</field>
+        </record>
+        <record id="contrato_tipo_salud" model="gestion.contrato.tipo">
+            <field name="code">SAL</field>
+            <field name="name">Usuarios del Servicio de Salud</field>
+        </record>
+        <record id="contrato_tipo_ocasional" model="gestion.contrato.tipo">
+            <field name="code">OCA</field>
+            <field name="name">Grupo Específico de Usuarios (Ocasional)</field>
+        </record>
+    </data>
+</odoo>

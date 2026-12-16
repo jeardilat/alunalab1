@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_gestion_contrato_tipo_user,gestion.contrato.tipo.user,gestion.contrato.tipo,base.group_user,crud,
+access_gestion_contrato_tag_user,gestion.contrato.tag.user,gestion.contrato.tag,base.group_user,crud,
+access_gestion_contrato_user,gestion.contrato.user,gestion.contrato,base.group_user,crud,
+access_gestion_contrato_tarifa_user,gestion.contrato.tarifa.user,gestion.contrato.tarifa,base.group_user,crud,

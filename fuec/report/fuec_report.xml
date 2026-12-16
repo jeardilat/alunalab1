@@ -135,7 +135,7 @@
                                     </td>
                                     <td style="padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
                                         <span t-if="doc.contract_type_id" t-out="doc.contract_type_id.name"/>
-                                        <span t-if="doc.project_id"> - <span t-out="doc.project_id.name"/></span>
+                                        <span t-if="doc.contrato_id"> - <span t-out="doc.contrato_id.name"/></span>
                                     </td>
                                 </tr>
                                 <tr>

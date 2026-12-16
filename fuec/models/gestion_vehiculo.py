@@ -33,7 +33,7 @@ class GestionVehiculo(models.Model):
             'domain': [('expediente_id', '=', self.id)],
             'context': {
                 'default_vehicle_id': self.vehicle_id.id,
-                'default_project_id': self.project_id.id if self.project_id else False,
+                'default_contrato_id': self.contrato_id.id if self.contrato_id else False,
             },
             'target': 'current',
         }

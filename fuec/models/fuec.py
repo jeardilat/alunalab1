@@ -187,21 +187,21 @@ class Fuec(models.Model):
         string='Fecha de Vencimiento',
         tracking=True,
     )
-    project_id = fields.Many2one(
-        comodel_name='project.project',
-        string='Proyecto',
+    contrato_id = fields.Many2one(
+        comodel_name='gestion.contrato',
+        string='Contrato',
         tracking=True,
     )
     contract_type_id = fields.Many2one(
-        comodel_name='fuec.contract.type',
+        comodel_name='gestion.contrato.tipo',
         string='Tipo de Contrato',
-        related='project_id.contract_type_id',
+        related='contrato_id.contract_type_id',
         store=True,
         readonly=True,
     )
     contract_number = fields.Char(
         string='Número de Contrato',
-        related='project_id.contract_number',
+        related='contrato_id.contract_number',
         store=True,
         readonly=True,
     )
@@ -229,20 +229,20 @@ class Fuec(models.Model):
     )
     contract_start_date = fields.Date(
         string='Inicio de Contrato',
-        related='project_id.date_start',
+        related='contrato_id.date_start',
         store=True,
         readonly=True,
     )
     contract_end_date = fields.Date(
         string='Fin de Contrato',
-        related='project_id.date',
+        related='contrato_id.date_end',
         store=True,
         readonly=True,
     )
-    project_tag_ids = fields.Many2many(
-        comodel_name='project.tags',
+    contrato_tag_ids = fields.Many2many(
+        comodel_name='gestion.contrato.tag',
         string='Etiquetas',
-        related='project_id.tag_ids',
+        related='contrato_id.tag_ids',
         readonly=True,
     )
 
@@ -251,7 +251,7 @@ class Fuec(models.Model):
     # -------------------------------------------------------------------------
     origin_destination = fields.Text(
         string='Origen - Recorrido - Destino',
-        related='project_id.origin_destination',
+        related='contrato_id.origin_destination',
         store=True,
         readonly=True,
     )
@@ -291,31 +291,31 @@ class Fuec(models.Model):
     # -------------------------------------------------------------------------
     # SECUENCIA DE NÚMERO DE SERVICIO POR PROYECTO
     # -------------------------------------------------------------------------
-    def _get_next_service_int(self, project):
+    def _get_next_service_int(self, contrato):
         """Calcula el siguiente número entero disponible para el proyecto (sin reutilizar números)."""
-        if not project:
+        if not contrato:
             return 0
         existing_fuecs = self.with_context(active_test=False).sudo().search([
-            ('project_id', '=', project.id),
+            ('contrato_id', '=', contrato.id),
         ])
         max_existing = 0
         for fuec in existing_fuecs:
             raw_number = (fuec.service_number or '').strip()
             if raw_number.isdigit():
                 max_existing = max(max_existing, int(raw_number))
-        project_counter = project.sudo().fuec_last_service_number or 0
-        return max(max_existing, project_counter) + 1
+        contrato_counter = contrato.sudo().fuec_last_service_number or 0
+        return max(max_existing, contrato_counter) + 1
 
     def _format_service_number(self, number_int):
         """Formatea el consecutivo entero con ceros a la izquierda (ej. 5 -> '0005')."""
         return str(number_int).zfill(self.SERVICE_NUMBER_PADDING)
 
-    def _consume_next_service_number(self, project):
-        """Asigna el siguiente consecutivo del proyecto y actualiza el contador guardado en Proyectos."""
-        if not project:
+    def _consume_next_service_number(self, contrato):
+        """Asigna el siguiente consecutivo del contrato y actualiza el contador guardado en Proyectos."""
+        if not contrato:
             return 'Nuevo'
-        next_int = self._get_next_service_int(project)
-        project.sudo().write({'fuec_last_service_number': next_int})
+        next_int = self._get_next_service_int(contrato)
+        contrato.sudo().write({'fuec_last_service_number': next_int})
         return self._format_service_number(next_int)
 
     # -------------------------------------------------------------------------
@@ -524,34 +524,34 @@ class Fuec(models.Model):
         )
         if not expediente:
             return
-        if expediente.project_id and not self.project_id:
-            self.project_id = expediente.project_id
-            self._onchange_project_id()
+        if expediente.contrato_id and not self.contrato_id:
+            self.contrato_id = expediente.contrato_id
+            self._onchange_contrato_id()
 
-        contract_end = self.project_id.date if self.project_id else False
+        contract_end = self.contrato_id.date_end if self.contrato_id else False
         suggested_date = self._get_suggested_expiration_date(expediente, contract_end_date=contract_end)
         if suggested_date:
             self.expiration_date = suggested_date
 
-    @api.onchange('project_id')
-    def _onchange_project_id(self):
+    @api.onchange('contrato_id')
+    def _onchange_contrato_id(self):
         """Autocompleta cliente, supervisor, consecutivo por proyecto y ajusta la fecha si el contrato vence antes."""
-        if self.project_id:
-            if self.project_id.partner_id:
-                self.partner_id = self.project_id.partner_id
-            if self.project_id.user_id:
-                self.supervisor_id = self.project_id.user_id
+        if self.contrato_id:
+            if self.contrato_id.partner_id:
+                self.partner_id = self.contrato_id.partner_id
+            if self.contrato_id.supervisor_id:
+                self.supervisor_id = self.contrato_id.supervisor_id
 
-            origin_project_id = self._origin.project_id.id if self._origin else False
-            if not self._origin.id or self.project_id.id != origin_project_id:
-                next_int = self._get_next_service_int(self.project_id)
+            origin_contrato_id = self._origin.contrato_id.id if self._origin else False
+            if not self._origin.id or self.contrato_id.id != origin_contrato_id:
+                next_int = self._get_next_service_int(self.contrato_id)
                 self.service_number = self._format_service_number(next_int)
             elif self._origin.service_number:
                 self.service_number = self._origin.service_number
 
             # Si el nuevo proyecto termina antes de la fecha actual del FUEC, la ajusta al fin de contrato
-            if self.project_id.date and self.expiration_date and self.expiration_date > self.project_id.date:
-                self.expiration_date = self.project_id.date
+            if self.contrato_id.date_end and self.expiration_date and self.expiration_date > self.contrato_id.date_end:
+                self.expiration_date = self.contrato_id.date_end
         else:
             if not self._origin.id or self.state == 'draft':
                 self.service_number = 'Nuevo'
@@ -559,24 +559,24 @@ class Fuec(models.Model):
     # -------------------------------------------------------------------------
     # VALIDACIONES DE FECHAS, UNICIDAD, VEHÍCULO, DOCUMENTOS Y LICENCIA
     # -------------------------------------------------------------------------
-    @api.constrains('project_id', 'service_number')
+    @api.constrains('contrato_id', 'service_number')
     def _check_unique_service_number_per_project(self):
         """Garantiza que no se repita el mismo Número de Servicio dentro de un mismo Proyecto."""
         for rec in self:
-            if not rec.project_id or not rec.service_number or rec.service_number == 'Nuevo':
+            if not rec.contrato_id or not rec.service_number or rec.service_number == 'Nuevo':
                 continue
             duplicate = self.with_context(active_test=False).sudo().search([
-                ('project_id', '=', rec.project_id.id),
+                ('contrato_id', '=', rec.contrato_id.id),
                 ('service_number', '=', rec.service_number),
                 ('id', '!=', rec.id),
             ], limit=1)
             if duplicate:
                 raise ValidationError(
-                    _('El Número de Servicio "%(num)s" ya fue asignado en el proyecto "%(project)s" '
+                    _('El Número de Servicio "%(num)s" ya fue asignado en el contrato "%(contrato)s" '
                       '(FUEC %(fuec)s).')
                     % {
                         'num': rec.service_number,
-                        'project': rec.project_id.name,
+                        'project': rec.contrato_id.name,
                         'fuec': duplicate.name,
                     }
                 )
@@ -619,10 +619,10 @@ class Fuec(models.Model):
             if rec.expiration_date and rec.contract_end_date and rec.expiration_date > rec.contract_end_date:
                 raise ValidationError(
                     _('BLOQUEADO: La Fecha de Vencimiento del FUEC (%(fuec_end)s) no puede superar '
-                      'la Fecha Fin de Contrato del proyecto "%(project)s" (%(contract_end)s).')
+                      'la Fecha Fin de Contrato del contrato "%(contrato)s" (%(contract_end)s).')
                     % {
                         'fuec_end': rec.expiration_date.strftime('%d/%m/%Y'),
-                        'project': rec.project_id.name or _('Sin proyecto'),
+                        'project': rec.contrato_id.name or _('Sin contrato'),
                         'contract_end': rec.contract_end_date.strftime('%d/%m/%Y'),
                     }
                 )
@@ -698,7 +698,7 @@ class Fuec(models.Model):
     def create(self, vals_list):
         """Asigna consecutivo, servicio por proyecto, fecha de vencimiento sugerida, auditoría y token."""
         seq_model = self.env['ir.sequence']
-        Project = self.env['project.project']
+        Contrato = self.env['gestion.contrato']
         Expediente = self.env['gestion.vehiculo']
         now = fields.Datetime.now()
 
@@ -706,16 +706,16 @@ class Fuec(models.Model):
             if not vals.get('name') or vals.get('name') == 'Nuevo':
                 vals['name'] = seq_model.next_by_code('fuec.fuec') or 'Nuevo'
 
-            project = Project.browse(vals['project_id']) if vals.get('project_id') else False
-            if project:
-                vals['service_number'] = self._consume_next_service_number(project)
+            contrato = Contrato.browse(vals['contrato_id']) if vals.get('contrato_id') else False
+            if contrato:
+                vals['service_number'] = self._consume_next_service_number(contrato)
             else:
                 vals['service_number'] = 'Nuevo'
 
             # Si no enviaron fecha de vencimiento manualmente, toma el Próximo Vencimiento del vehículo
             if not vals.get('expiration_date') and vals.get('vehicle_id'):
                 expediente = Expediente.search([('vehicle_id', '=', vals['vehicle_id'])], limit=1)
-                contract_end = project.date if project else False
+                contract_end = contrato.date_end if project else False
                 suggested = self._get_suggested_expiration_date(expediente, contract_end_date=contract_end)
                 if suggested:
                     vals['expiration_date'] = suggested
@@ -743,14 +743,14 @@ class Fuec(models.Model):
                 vals_to_write['approved_by_id'] = False
                 vals_to_write['approved_date'] = False
 
-        if 'project_id' in vals_to_write:
-            new_project_id = vals_to_write.get('project_id')
-            new_project = self.env['project.project'].browse(new_project_id) if new_project_id else False
+        if 'contrato_id' in vals_to_write:
+            new_contrato_id = vals_to_write.get('contrato_id')
+            new_contrato = self.env['gestion.contrato'].browse(new_contrato_id) if new_contrato_id else False
             for rec in self:
                 rec_vals = dict(vals_to_write)
-                if rec.state == 'draft' and rec.project_id.id != (new_project_id or False):
-                    if new_project:
-                        rec_vals['service_number'] = rec._consume_next_service_number(new_project)
+                if rec.state == 'draft' and rec.contrato_id.id != (new_contrato_id or False):
+                    if new_contrato:
+                        rec_vals['service_number'] = rec._consume_next_service_number(new_contrato)
                     else:
                         rec_vals['service_number'] = 'Nuevo'
                 super(Fuec, rec).write(rec_vals)

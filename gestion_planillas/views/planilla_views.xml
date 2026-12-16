@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. VISTAS BACKEND DE PLANILLA DIARIA (gestion.planilla)             -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_planilla_list" model="ir.ui.view">
+        <field name="name">gestion.planilla.list</field>
+        <field name="model">gestion.planilla</field>
+        <field name="arch" type="xml">
+            <list string="Planillas Diarias"
+                  decoration-primary="state == 'en_curso'"
+                  decoration-success="state == 'firma_aprobada'"
+                  decoration-warning="state == 'pendiente_firma'"
+                  decoration-danger="state in ('anulada', 'error_firma')">
+                <field name="name" class="fw-bold"/>
+                <field name="date"/>
+                <field name="license_plate" class="fw-bold"/>
+                <field name="contrato_id"/>
+                <field name="contacto_id"/>
+                <field name="hora_inicio" widget="float_time"/>
+                <field name="hora_salida" widget="float_time"/>
+                <field name="horas_trabajadas" widget="float_time" sum="Total Horas"/>
+                <field name="km_recorridos" sum="Total Km"/>
+                <field name="valor_peajes" sum="Total Peajes" optional="show"/>
+                <field name="is_special_trip" widget="boolean_toggle" optional="show"/>
+                <field name="total_liquidado" sum="Total Liquidado"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-primary="state == 'en_curso'"
+                       decoration-info="state == 'enviada'"
+                       decoration-warning="state == 'pendiente_firma'"
+                       decoration-success="state == 'firma_aprobada'"
+                       decoration-danger="state in ('anulada', 'error_firma')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_planilla_kanban" model="ir.ui.view">
+        <field name="name">gestion.planilla.kanban</field>
+        <field name="model">gestion.planilla</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="license_plate"/>
+                <field name="contrato_id"/>
+                <field name="contacto_id"/>
+                <field name="horas_trabajadas"/>
+                <field name="km_recorridos"/>
+                <field name="total_liquidado"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong><field name="license_plate"/></strong>
+                            <span class="text-muted small"><field name="date"/></span>
+                        </div>
+                        <div class="small mb-2">
+                            <div><i class="fa fa-user me-1"/><field name="contacto_id"/></div>
+                            <div t-if="record.contrato_id.raw_value" class="text-muted">
+                                <i class="fa fa-file-text-o me-1"/><field name="contrato_id"/>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small">
+                            <span><field name="horas_trabajadas" widget="float_time"/> h · <field name="km_recorridos"/> km</span>
+                            <strong class="text-primary"><field name="total_liquidado"/></strong>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_gestion_planilla_form" model="ir.ui.view">
+        <field name="name">gestion.planilla.form</field>
+        <field name="model">gestion.planilla</field>
+        <field name="arch" type="xml">
+            <form string="Planilla Diaria">
+                <header>
+                    <button name="action_print_planilla"
+                            string="Generar reporte"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-print"/>
+                    <button name="action_set_pendiente_firma"
+                            string="Enviar a Firma"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state != 'enviada'"/>
+                    <button name="action_approve_signature"
+                            string="Aprobar Firma"
+                            type="object"
+                            class="btn-success"
+                            invisible="state not in ('enviada', 'pendiente_firma', 'error_firma')"/>
+                    <button name="action_signature_error"
+                            string="Error en Firma"
+                            type="object"
+                            invisible="state not in ('enviada', 'pendiente_firma')"/>
+                    <button name="action_cancel_planilla"
+                            string="Anular"
+                            type="object"
+                            class="btn-danger"
+                            invisible="state == 'anulada'"/>
+                    <button name="action_reset_enviada"
+                            string="Volver a Enviada"
+                            type="object"
+                            invisible="state in ('enviada', 'en_curso')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="en_curso,enviada,pendiente_firma,firma_aprobada,anulada,error_firma"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Planilla Diaria — <field name="name" readonly="1" class="oe_inline"/></h1>
+                    </div>
+
+                    <!-- Cabecera depurada: sin duplicados ni campos OT innecesarios -->
+                    <group>
+                        <group>
+                            <field name="date"/>
+                            <field name="contacto_id"/>
+                            <field name="expediente_id" string="Placa"/>
+                        </group>
+                        <group>
+                            <field name="supervisor_id" widget="many2one_avatar_user"/>
+                            <field name="contrato_id" options="{'no_create': True}"/>
+                            <field name="preoperacional_id" readonly="1"/>
+                            <field name="origin" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Información de Ruta" name="route_info_tab">
+                            <group>
+                                <group>
+                                    <field name="hora_inicio" widget="float_time"/>
+                                    <field name="km_inicial"/>
+                                    <field name="hora_salida" widget="float_time"/>
+                                    <field name="km_final"/>
+                                    <field name="apply_lunch" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="horas_trabajadas" widget="float_time" readonly="1"/>
+                                    <field name="km_recorridos" readonly="1"/>
+                                    <field name="horas_ordinarias" widget="float_time" readonly="1"/>
+                                    <field name="horas_extras" widget="float_time" readonly="1"/>
+                                    <field name="valor_peajes"/>
+                                    <field name="is_special_trip"/>
+                                    <field name="currency_id" invisible="1"/>
+                                </group>
+                            </group>
+
+                            <!-- Cuadro de cálculo tarifario ubicado EXCLUSIVAMENTE en Información de Ruta -->
+                            <group string="Cálculo de Tarifas según Contrato Asignado">
+                                <field name="liquidacion_ids" nolabel="1">
+                                    <list editable="bottom">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="contrato_id" column_invisible="1"/>
+                                        <field name="tarifa_id" domain="[('contrato_id', '=', parent.contrato_id)]"/>
+                                        <field name="billing_mode"/>
+                                        <field name="horas_ordinarias" widget="float_time"/>
+                                        <field name="horas_especiales" widget="float_time"/>
+                                        <field name="horas_extras" widget="float_time"/>
+                                        <field name="valor_base_ordinario"/>
+                                        <field name="valor_especial"/>
+                                        <field name="valor_extras"/>
+                                        <field name="valor_peajes"/>
+                                        <field name="km_excedidos"/>
+                                        <field name="valor_km_extra"/>
+                                        <field name="subtotal" sum="Total Liquidado"/>
+                                        <field name="currency_id" column_invisible="1"/>
+                                    </list>
+                                </field>
+                            </group>
+                        </page>
+
+                        <page string="Soportes" name="supports_tab">
+                            <group>
+                                <group string="Firmas">
+                                    <field name="signer_name" placeholder="Nombre de quien aprueba o firma"/>
+                                    <field name="driver_signature" widget="image" options="{'size': [220, 110]}"/>
+                                    <field name="client_signature" widget="image" options="{'size': [220, 110]}"/>
+                                </group>
+                                <group string="Archivos Adjuntos y Soportes">
+                                    <field name="support_attachment_ids" widget="many2many_binary" nolabel="1"/>
+                                    <field name="signature_error_notes" placeholder="Detalle si hubo error en la firma..."/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Motivo de anulación" name="cancel_reason_tab">
+                            <group>
+                                <field name="cancellation_reason"
+                                       placeholder="Describe el motivo por el cual se anula esta planilla..."/>
+                                <field name="cancelled_by_id" readonly="1" invisible="not cancelled_by_id"/>
+                                <field name="cancelled_date" readonly="1" invisible="not cancelled_date"/>
+                            </group>
+                        </page>
+                    </notebook>
+
+                    <group string="Observaciones">
+                        <field name="observations" nolabel="1" placeholder="Escriba sus notas aquí..."/>
+                    </group>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gestion_planilla_search" model="ir.ui.view">
+        <field name="name">gestion.planilla.search</field>
+        <field name="model">gestion.planilla</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Planillas Diarias">
+                <field name="name"/>
+                <field name="license_plate"/>
+                <field name="contacto_id"/>
+                <field name="contrato_id"/>
+                <field name="supervisor_id"/>
+                <separator/>
+                <filter string="En Curso (Activas Hoy)" name="filter_en_curso" domain="[('state', '=', 'en_curso')]"/>
+                <filter string="Enviadas" name="filter_enviada" domain="[('state', '=', 'enviada')]"/>
+                <filter string="Pendiente de Firma" name="filter_pendiente" domain="[('state', '=', 'pendiente_firma')]"/>
+                <filter string="Firma Aprobada" name="filter_aprobada" domain="[('state', '=', 'firma_aprobada')]"/>
+                <filter string="Trayecto Especial" name="filter_special" domain="[('is_special_trip', '=', True)]"/>
+                <group>
+                    <filter string="Fecha" name="group_date" context="{'group_by': 'date:day'}"/>
+                    <filter string="Vehículo / Placa" name="group_vehicle" context="{'group_by': 'expediente_id'}"/>
+                    <filter string="Contrato" name="group_contrato" context="{'group_by': 'contrato_id'}"/>
+                    <filter string="Conductor" name="group_driver" context="{'group_by': 'contacto_id'}"/>
+                    <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_planilla" model="ir.actions.act_window">
+        <field name="name">Planillas</field>
+        <field name="res_model">gestion.planilla</field>
+        <field name="view_mode">list,kanban,form</field>
+    </record>
+
+    <menuitem id="menu_gestion_planillas_root"
+              name="Planilla Diaria"
+              sequence="16"/>
+
+    <menuitem id="menu_gestion_planillas_list"
+              name="Planillas"
+              parent="menu_gestion_planillas_root"
+              action="action_gestion_planilla"
+              sequence="10"/>
+</odoo>

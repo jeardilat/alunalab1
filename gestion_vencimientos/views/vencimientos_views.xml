@@ -21,7 +21,7 @@
                 <field name="doc_count"/>
                 <field name="docs_payload"/>
                 <field name="semaphore"/>
-                <field name="project_id"/>
+                <field name="contrato_id"/>
                 <field name="supervisor_id"/>
                 <field name="partner_detail"/>
                 <templates>
@@ -35,9 +35,9 @@
                                         <field name="subject_name"/>
                                     </strong>
                                     <div class="gv_kcard_subline text-truncate">
-                                        <t t-if="record.project_id.raw_value">
+                                        <t t-if="record.contrato_id.raw_value">
                                             <i class="fa fa-briefcase me-1"/>
-                                            <field name="project_id"/>
+                                            <field name="contrato_id"/>
                                         </t>
                                         <t t-elif="record.subject_subtitle.raw_value">
                                             <field name="subject_subtitle"/>
@@ -92,7 +92,7 @@
                 <field name="subject_name"/>
                 <field name="doc_name"/>
                 <field name="doc_count"/>
-                <field name="project_id"/>
+                <field name="contrato_id"/>
                 <field name="semaphore" filters="1"/>
             </calendar>
         </field>
@@ -104,7 +104,7 @@
         <field name="model">gestion.vencimientos.card</field>
         <field name="arch" type="xml">
             <graph string="Gráfico de Alertas" type="bar">
-                <field name="project_id"/>
+                <field name="contrato_id"/>
                 <field name="semaphore" type="col"/>
                 <field name="doc_count" type="measure"/>
             </graph>
@@ -117,7 +117,7 @@
         <field name="model">gestion.vencimientos.card</field>
         <field name="arch" type="xml">
             <pivot string="Análisis de Alertas">
-                <field name="project_id" type="row"/>
+                <field name="contrato_id" type="row"/>
                 <field name="subject_name" type="row"/>
                 <field name="semaphore" type="col"/>
                 <field name="doc_count" type="measure"/>
@@ -143,7 +143,7 @@
                        decoration-warning="semaphore == 'naranja'"
                        decoration-primary="semaphore == 'morado'"
                        decoration-success="semaphore == 'verde'"/>
-                <field name="project_id" optional="show"/>
+                <field name="contrato_id" optional="show"/>
                 <field name="supervisor_id" widget="many2one_avatar_user" optional="show"/>
                 <button name="action_open_source_record"
                         string="Ir a Ficha"
@@ -162,7 +162,7 @@
             <search string="Buscar en Panel de Vencimientos">
                 <field name="subject_name" string="Placa o Contacto"/>
                 <field name="doc_name" string="Documento"/>
-                <field name="project_id"/>
+                <field name="contrato_id"/>
                 <field name="supervisor_id"/>
                 <field name="partner_detail" string="Conductor / Placa"/>
                 <separator/>
@@ -173,7 +173,7 @@
                 <filter string="Críticos" name="filter_naranjas" domain="[('semaphore', '=', 'naranja')]"/>
                 <group>
                     <filter string="Semáforo" name="group_semaphore" context="{'group_by': 'semaphore'}"/>
-                    <filter string="Proyecto" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Contrato" name="group_contrato" context="{'group_by': 'contrato_id'}"/>
                     <filter string="Supervisor" name="group_supervisor" context="{'group_by': 'supervisor_id'}"/>
                 </group>
             </search>

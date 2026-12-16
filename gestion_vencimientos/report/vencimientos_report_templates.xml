@@ -115,7 +115,7 @@
                             <tr>
                                 <th colspan="6"
                                     style="text-align: left; padding: 7px 8px; background-color: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; font-size: 11px;">
-                                    <strong>Proyecto:</strong> <span t-out="grp['project']"/>
+                                    <strong>Contrato:</strong> <span t-out="grp['contrato']"/>
                                     <strong style="margin-left: 18px;">Supervisor:</strong> <span t-out="grp['supervisor']"/>
                                     <span style="float: right; font-weight: normal; font-size: 10px; color: #334155;">
                                         Docs: <strong t-out="len(grp['rows'])"/>
@@ -290,7 +290,7 @@
                                     <strong>Supervisor:</strong>
                                     <span t-out="grp['supervisor']"/>
                                     <strong style="margin-left: 20px;">Proyecto:</strong>
-                                    <span t-out="grp['project']"/>
+                                    <span t-out="grp['contrato']"/>
                                     <span style="float: right; color: #4b5563; font-weight: normal;">
                                         Total registros: <strong t-out="len(grp['rows'])"/>
                                     </span>

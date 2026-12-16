@@ -24,7 +24,7 @@
                        optional="hide"/>
                 <field name="phone" optional="show"/>
                 <field name="license_plate" optional="show"/>
-                <field name="vehicle_project_id" optional="show"/>
+                <field name="vehicle_contrato_id" optional="show"/>
                 <field name="nearest_expiration_date" optional="show"/>
                 <field name="nearest_expiration_label" optional="show"/>
                 <field name="compliance_state" widget="badge"
@@ -163,9 +163,9 @@
                             <field name="license_plate"
                                    readonly="1"
                                    invisible="not vehicle_id"/>
-                            <field name="vehicle_project_id"
+                            <field name="vehicle_contrato_id"
                                    readonly="1"
-                                   invisible="not vehicle_project_id"/>
+                                   invisible="not vehicle_contrato_id"/>
                             <field name="vehicle_state"
                                    widget="badge"
                                    decoration-success="vehicle_state == 'activo'"
@@ -295,7 +295,7 @@
                 <field name="vat"/>
                 <field name="phone"/>
                 <field name="license_plate"/>
-                <field name="vehicle_project_id"/>
+                <field name="vehicle_contrato_id"/>
                 <field name="license_number"/>
                 <separator/>
                 <filter string="Conductores" name="filter_conductor"
@@ -314,7 +314,7 @@
                 <group>
                     <filter string="Tipo de Tercero" name="group_role" context="{'group_by': 'role_type'}"/>
                     <filter string="Estado Documental" name="group_compliance" context="{'group_by': 'compliance_state'}"/>
-                    <filter string="Proyecto" name="group_project" context="{'group_by': 'vehicle_project_id'}"/>
+                    <filter string="Contrato" name="group_contrato" context="{'group_by': 'vehicle_contrato_id'}"/>
                     <filter string="Estado Operativo" name="group_state" context="{'group_by': 'state'}"/>
                 </group>
             </search>
