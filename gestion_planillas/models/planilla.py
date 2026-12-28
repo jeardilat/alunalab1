@@ -11,12 +11,17 @@ from odoo.exceptions import ValidationError
 
 _logger = logging.getLogger(__name__)
 
-# Parámetros ajustables del módulo
 COLOMBIA_TZ = ZoneInfo('America/Bogota')
-# Si es True, exige que el vehículo tenga un preoperacional válido hoy antes de iniciar planilla
 REQUIRE_TODAY_PREOPERACIONAL = True
-# Umbral de alerta preventiva (en km) para detectar posibles errores de digitación en un mismo día
 MAX_DAILY_KM_WARNING = 1500.0
+
+AUTO_BILLING_ROLES = (
+    'hora_ordinaria',
+    'hora_extra',
+    'hora_especial',
+    'tarifa_fija',
+    'km_extra',
+)
 
 
 def format_float_hhmm(float_hours):
@@ -31,19 +36,13 @@ def format_float_hhmm(float_hours):
 
 
 class GestionPlanilla(models.Model):
-    """Planilla Diaria del Conductor con inicio/cierre automático por botones, bloqueo preoperacional y tarifas."""
+    """Planilla Diaria del Conductor conectada a los ítems dinámicos y horario pactado del Contrato."""
     _name = 'gestion.planilla'
     _description = 'Planilla Diaria del Conductor'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'date desc, id desc'
 
-    name = fields.Char(
-        string='Referencia',
-        required=True,
-        copy=False,
-        default='Nuevo',
-        tracking=True,
-    )
+    name = fields.Char(string='Referencia', required=True, copy=False, default='Nuevo', tracking=True)
     date = fields.Date(
         string='Fecha',
         required=True,
@@ -51,7 +50,6 @@ class GestionPlanilla(models.Model):
         tracking=True,
     )
 
-    # Vehículo, Contrato y Preoperacional vinculado
     expediente_id = fields.Many2one(
         comodel_name='gestion.vehiculo',
         string='Placa / Expediente',
@@ -76,7 +74,6 @@ class GestionPlanilla(models.Model):
         comodel_name='gestion.contrato',
         string='Contrato Asignado',
         tracking=True,
-        help='Contrato activo del vehículo sobre el cual se calculan las tarifas de facturación.',
     )
     preoperacional_id = fields.Many2one(
         comodel_name='gestion.preoperacional',
@@ -90,14 +87,12 @@ class GestionPlanilla(models.Model):
         readonly=True,
     )
 
-    # Conductor (ligado directamente a Gestión Contactos) y Supervisor / Coordinador
     driver_vat_input = fields.Char(string='Cédula Conductor', tracking=True)
     contacto_id = fields.Many2one(
         comodel_name='gestion.contacto',
         string='Conductor',
         ondelete='set null',
         tracking=True,
-        help='Conductor registrado en el módulo Gestión Contactos.',
     )
     driver_name = fields.Char(
         string='Nombre Conductor',
@@ -110,7 +105,6 @@ class GestionPlanilla(models.Model):
         tracking=True,
     )
 
-    # Estados de la planilla
     state = fields.Selection(
         selection=[
             ('en_curso', 'En Curso (Labor Iniciada)'),
@@ -135,48 +129,28 @@ class GestionPlanilla(models.Model):
         readonly=True,
     )
 
-    # Pestaña 1: Información de Ruta
-    hora_inicio = fields.Float(
-        string='Hora de Inicio',
-        default=6.0,
-        tracking=True,
-    )
-    hora_inicio_str = fields.Char(
-        string='Hora Inicio (HH:MM)',
-        compute='_compute_time_strings',
-    )
-    hora_salida = fields.Float(
-        string='Hora de Salida',
-        default=0.0,
-        tracking=True,
-    )
-    hora_salida_str = fields.Char(
-        string='Hora Salida (HH:MM)',
-        compute='_compute_time_strings',
-    )
+    # Información de Ruta
+    hora_inicio = fields.Float(string='Hora de Inicio', default=6.0, tracking=True)
+    hora_inicio_str = fields.Char(string='Hora Inicio (HH:MM)', compute='_compute_time_strings')
+    hora_salida = fields.Float(string='Hora de Salida', default=0.0, tracking=True)
+    hora_salida_str = fields.Char(string='Hora Salida (HH:MM)', compute='_compute_time_strings')
     apply_lunch = fields.Boolean(
-        string='Descuenta Almuerzo (Contrato)',
-        compute='_compute_apply_lunch',
+        string='Aplica Descuento de Tiempo',
+        compute='_compute_route_metrics',
         store=True,
-        readonly=False,
-        help='Se activa automáticamente si la tarifa del contrato asignado tiene tiempo de almuerzo configurado.',
+        help='Se activa automáticamente si el contrato tiene descuento fijo o si el conductor reportó Almuerzo (Aplica).',
     )
-    km_inicial = fields.Float(
-        string='Kilometraje Inicial',
-        digits=(12, 0),
-        default=0.0,
-        tracking=True,
+    horas_descontadas = fields.Float(
+        string='Horas Descontadas (Almuerzo / Mermas)',
+        compute='_compute_route_metrics',
+        store=True,
+        digits=(6, 2),
     )
-    km_final = fields.Float(
-        string='Kilometraje Final',
-        digits=(12, 0),
-        default=0.0,
-        tracking=True,
-    )
+    km_inicial = fields.Float(string='Kilometraje Inicial', digits=(12, 0), default=0.0, tracking=True)
+    km_final = fields.Float(string='Kilometraje Final', digits=(12, 0), default=0.0, tracking=True)
 
-    # Campos calculados a la derecha de Información de Ruta
     horas_trabajadas = fields.Float(
-        string='Horas Trabajadas',
+        string='Horas Trabajadas (Netas)',
         compute='_compute_route_metrics',
         store=True,
         digits=(6, 2),
@@ -194,7 +168,7 @@ class GestionPlanilla(models.Model):
         digits=(6, 2),
     )
     horas_extras = fields.Float(
-        string='Horas Extras (Con base en horas ordinarias)',
+        string='Horas Extras (Sobre Jornada Pactada)',
         compute='_compute_route_metrics',
         store=True,
         digits=(6, 2),
@@ -202,17 +176,16 @@ class GestionPlanilla(models.Model):
     valor_peajes = fields.Monetary(
         string='Valor Peajes',
         currency_field='currency_id',
-        default=0.0,
-        tracking=True,
+        compute='_compute_totals',
+        store=True,
     )
     is_special_trip = fields.Boolean(
         string='¿Trayecto Especial?',
         default=False,
         tracking=True,
-        help='Marca si el recorrido se liquida con tarifa de Hora Especial (nocturna, dominical o festiva).',
     )
 
-    # Pestaña 2: Soportes y Firmas
+    # Soportes y Firmas
     driver_signature = fields.Binary(string='Firma del Conductor', attachment=True)
     client_signature = fields.Binary(string='Firma del Usuario / Cliente', attachment=True)
     signer_name = fields.Char(string='Nombre quien firma / recibe')
@@ -225,16 +198,16 @@ class GestionPlanilla(models.Model):
         string='Soportes / Recibos / Evidencias',
     )
 
-    # Pestaña 3: Motivo de anulación
+    # Motivo de anulación
     cancellation_reason = fields.Text(string='Motivo de anulación', tracking=True)
     cancelled_by_id = fields.Many2one(comodel_name='res.users', string='Anulada por', readonly=True)
     cancelled_date = fields.Datetime(string='Fecha de anulación', readonly=True)
 
-    # Cuadro de Cálculo de Tarifas según el Contrato asignado (solo visible en pestaña Información de Ruta)
+    # ÚNICO cuadro dinámico en filas (Sumar +, Mermar -, Informativo)
     liquidacion_ids = fields.One2many(
         comodel_name='gestion.planilla.liquidacion',
         inverse_name='planilla_id',
-        string='Cálculo de Tarifas según Contrato',
+        string='Ítems y Liquidación según Contrato',
     )
     currency_id = fields.Many2one(
         comodel_name='res.currency',
@@ -243,12 +216,11 @@ class GestionPlanilla(models.Model):
     )
     total_liquidado = fields.Monetary(
         string='Total Liquidado',
-        compute='_compute_total_liquidado',
+        compute='_compute_totals',
         store=True,
         currency_field='currency_id',
     )
 
-    # Observaciones y Compañía
     observations = fields.Text(string='Observaciones')
     company_id = fields.Many2one(
         comodel_name='res.company',
@@ -265,32 +237,50 @@ class GestionPlanilla(models.Model):
 
     @api.depends('contacto_id', 'contacto_id.name', 'driver_vat_input')
     def _compute_driver_name(self):
-        """Obtiene el nombre del conductor directamente desde Gestión Contactos."""
         for rec in self:
-            if rec.contacto_id:
-                rec.driver_name = rec.contacto_id.name
-            else:
-                rec.driver_name = rec.driver_vat_input or _('Sin conductor')
-
-    @api.depends('contrato_id', 'contrato_id.tarifa_ids', 'contrato_id.tarifa_ids.lunch_hours', 'liquidacion_ids.tarifa_id')
-    def _compute_apply_lunch(self):
-        """Determina automáticamente si aplica descuento de almuerzo según la tarifa del contrato."""
-        for rec in self:
-            tarifa = rec.liquidacion_ids[:1].tarifa_id or rec.contrato_id.tarifa_ids[:1]
-            rec.apply_lunch = bool(tarifa and (tarifa.lunch_hours or 0.0) > 0.0)
+            rec.driver_name = rec.contacto_id.name if rec.contacto_id else (rec.driver_vat_input or _('Sin conductor'))
 
     @api.depends(
-        'state', 'hora_inicio', 'hora_salida', 'apply_lunch',
+        'state', 'hora_inicio', 'hora_salida',
         'km_inicial', 'km_final',
-        'contrato_id', 'contrato_id.tarifa_ids',
-        'liquidacion_ids.tarifa_id', 'liquidacion_ids.tarifa_id.total_hours_day',
-        'liquidacion_ids.tarifa_id.lunch_hours',
+        'contrato_id', 'contrato_id.jornada_horas_base',
+        'contrato_id.tarifa_ids.active', 'contrato_id.tarifa_ids.item_role',
+        'contrato_id.tarifa_ids.operation_type', 'contrato_id.tarifa_ids.show_in_portal',
+        'contrato_id.tarifa_ids.unit_value',
+        'liquidacion_ids.aplica', 'liquidacion_ids.tarifa_id',
+        'liquidacion_ids.tarifa_id.item_role', 'liquidacion_ids.tarifa_id.operation_type',
+        'liquidacion_ids.tarifa_id.show_in_portal', 'liquidacion_ids.tarifa_id.unit_value',
     )
     def _compute_route_metrics(self):
-        """Calcula horas trabajadas (descontando almuerzo si el contrato lo estipula), extras y km."""
+        """
+        Calcula horas netas soportando AMBOS casos de descuento de almuerzo:
+        1) Fijo por contrato (descuento_tiempo + mermar + show_in_portal=False)
+        2) Reportado por el conductor en el portal (descuento_tiempo + mermar + show_in_portal=True + aplica='aplica').
+        """
         for rec in self:
             km_diff = max(0.0, (rec.km_final or 0.0) - (rec.km_inicial or 0.0)) if (rec.km_final or 0.0) > 0 else 0.0
             rec.km_recorridos = km_diff
+
+            fixed_deduction = rec.contrato_id.get_fixed_time_deduction_hours() if rec.contrato_id else 0.0
+            portal_deduction_lines = rec.liquidacion_ids.filtered(
+                lambda l: (
+                    l.aplica == 'aplica'
+                    and l.tarifa_id
+                    and l.tarifa_id.show_in_portal
+                    and l.tarifa_id.item_role == 'descuento_tiempo'
+                    and l.tarifa_id.operation_type == 'mermar'
+                )
+            )
+            seen_tarifas = set()
+            portal_deduction = 0.0
+            for ln in portal_deduction_lines:
+                if ln.tarifa_id.id not in seen_tarifas:
+                    seen_tarifas.add(ln.tarifa_id.id)
+                    portal_deduction += (ln.tarifa_id.unit_value or 0.0)
+
+            total_deduction = round(fixed_deduction + portal_deduction, 2)
+            rec.horas_descontadas = total_deduction
+            rec.apply_lunch = total_deduction > 0.0
 
             if rec.state == 'en_curso' and not rec.hora_salida:
                 rec.horas_trabajadas = 0.0
@@ -301,12 +291,9 @@ class GestionPlanilla(models.Model):
             start = rec.hora_inicio or 0.0
             end = rec.hora_salida or 0.0
             gross = (end - start) if end >= start else ((24.0 - start) + end)
+            worked = round(max(0.0, gross - total_deduction), 2)
 
-            tarifa = rec.liquidacion_ids[:1].tarifa_id or rec.contrato_id.tarifa_ids[:1]
-            lunch = (tarifa.lunch_hours if (tarifa and rec.apply_lunch) else 0.0)
-            worked = round(max(0.0, gross - lunch), 2)
-
-            std_day_hours = tarifa.total_hours_day if (tarifa and tarifa.total_hours_day > 0) else 8.0
+            std_day_hours = rec.contrato_id.get_param_hours_day() if rec.contrato_id else 8.0
             if worked > std_day_hours:
                 ordinarias = round(std_day_hours, 2)
                 extras = round(worked - std_day_hours, 2)
@@ -318,14 +305,17 @@ class GestionPlanilla(models.Model):
             rec.horas_ordinarias = ordinarias
             rec.horas_extras = extras
 
-    @api.depends('liquidacion_ids.subtotal')
-    def _compute_total_liquidado(self):
+    @api.depends('liquidacion_ids.subtotal', 'liquidacion_ids.tarifa_id.name', 'liquidacion_ids.tarifa_id.code')
+    def _compute_totals(self):
         for rec in self:
             rec.total_liquidado = sum(rec.liquidacion_ids.mapped('subtotal'))
+            peaje_lines = rec.liquidacion_ids.filtered(
+                lambda l: 'peaje' in (l.tarifa_id.name or '').lower() or (l.tarifa_id.code or '').upper() == 'PEAJES'
+            )
+            rec.valor_peajes = sum(peaje_lines.mapped('subtotal'))
 
     @api.onchange('expediente_id')
     def _onchange_expediente_id(self):
-        """Autocompleta contrato, supervisor, conductor desde Gestión Contactos, odómetro inicial y tarifas."""
         if not self.expediente_id:
             return
         exp = self.expediente_id
@@ -347,62 +337,72 @@ class GestionPlanilla(models.Model):
         if self.contrato_id:
             if self.contrato_id.supervisor_id:
                 self.supervisor_id = self.contrato_id.supervisor_id
+            if not self.hora_inicio and self.contrato_id.jornada_hora_inicio:
+                self.hora_inicio = self.contrato_id.jornada_hora_inicio
             self._load_default_tariff_lines()
 
     @api.onchange('km_inicial', 'km_final')
     def _onchange_kilometrajes_alert(self):
-        """Muestra alerta inmediata en el formulario interno de Odoo si el kilometraje digitado es inconsistente."""
         if self.km_inicial and self.km_inicial < 0:
-            return {
-                'warning': {
-                    'title': _('Kilometraje Inicial Inválido'),
-                    'message': _('El Kilometraje Inicial no puede ser negativo.'),
-                }
-            }
+            return {'warning': {'title': _('Kilometraje Inicial Inválido'), 'message': _('El Kilometraje Inicial no puede ser negativo.')}}
         if self.expediente_id and self.expediente_id.vehicle_id and self.km_inicial:
             last_odo = self.expediente_id.vehicle_id.odometer or 0.0
             if self.km_inicial < last_odo:
                 return {
                     'warning': {
                         'title': _('Kilometraje Inicial Menor al Odómetro'),
-                        'message': _(
-                            'El Kilometraje Inicial ingresado (%s km) es menor al último odómetro '
-                            'registrado del vehículo (%s km).'
-                        ) % (int(self.km_inicial), int(last_odo)),
+                        'message': _('El Kilometraje Inicial (%s km) es menor al último odómetro registrado (%s km).') % (
+                            int(self.km_inicial), int(last_odo)
+                        ),
                     }
                 }
         if self.km_final and self.km_final < self.km_inicial:
             return {
                 'warning': {
                     'title': _('Kilometraje Final Inválido'),
-                    'message': _(
-                        'El Kilometraje Final (%s km) no puede ser menor al Kilometraje Inicial (%s km).'
-                    ) % (int(self.km_final), int(self.km_inicial)),
+                    'message': _('El Kilometraje Final (%s km) no puede ser menor al Kilometraje Inicial (%s km).') % (
+                        int(self.km_final), int(self.km_inicial)
+                    ),
                 }
             }
         if self.km_final and self.km_inicial and (self.km_final - self.km_inicial) > MAX_DAILY_KM_WARNING:
             return {
                 'warning': {
                     'title': _('Recorrido Diario Inusualmente Alto'),
-                    'message': _(
-                        'Estás registrando %s km recorridos en una sola jornada. Verifica que no hayas digitado un número de más.'
-                    ) % int(self.km_final - self.km_inicial),
+                    'message': _('Estás registrando %s km en una sola jornada. Verifica que no hayas digitado un número de más.') % int(
+                        self.km_final - self.km_inicial
+                    ),
                 }
             }
 
+    def _build_auto_billing_commands(self, contrato, existing_tarifa_ids=None):
+        """Carga automáticamente las filas de tarifas de cálculo del contrato (las que no vienen del portal)."""
+        if not contrato or not contrato.tarifa_ids:
+            return []
+        existing = set(existing_tarifa_ids or [])
+        cmds = []
+        for tarifa in contrato.tarifa_ids.filtered(
+            lambda t: t.active and not t.show_in_portal and t.item_role in AUTO_BILLING_ROLES
+        ):
+            if tarifa.id not in existing:
+                cmds.append(Command.create({
+                    'sequence': tarifa.sequence,
+                    'tarifa_id': tarifa.id,
+                    'momento_registrado': 'manual',
+                    'aplica': 'aplica',
+                }))
+        return cmds
+
     def _load_default_tariff_lines(self):
         self.ensure_one()
-        if not self.contrato_id or not self.contrato_id.tarifa_ids:
+        if not self.contrato_id or self.liquidacion_ids:
             return
-        first_tarifa = self.contrato_id.tarifa_ids[:1]
-        if first_tarifa.applies_tolls == 'aplica' and not self.valor_peajes:
-            self.valor_peajes = first_tarifa.toll_value or 0.0
-        if not self.liquidacion_ids:
-            self.liquidacion_ids = [Command.create({'tarifa_id': first_tarifa.id})]
+        cmds = self._build_auto_billing_commands(self.contrato_id)
+        if cmds:
+            self.liquidacion_ids = cmds
 
     @api.model
     def get_open_shift_today(self, expediente, target_date=None):
-        """Busca si el vehículo tiene una jornada iniciada ('en_curso') pendiente de finalizar hoy."""
         if not expediente:
             return self.env['gestion.planilla']
         check_date = target_date or datetime.now(COLOMBIA_TZ).date()
@@ -414,10 +414,8 @@ class GestionPlanilla(models.Model):
 
     @api.model
     def check_preoperacional_habilitado(self, expediente, target_date=None):
-        """Verifica si el vehículo tiene preoperacional válido hoy en Colombia antes de iniciar labor."""
         if not expediente:
             return False, False, _('No se encontró un vehículo ACTIVO con esa placa.')
-
         check_date = target_date or datetime.now(COLOMBIA_TZ).date()
         preop = self.env['gestion.preoperacional'].sudo().search([
             ('expediente_id', '=', expediente.id),
@@ -445,7 +443,6 @@ class GestionPlanilla(models.Model):
 
     @api.constrains('km_inicial', 'km_final', 'state')
     def _check_kilometrajes(self):
-        """Bloquea el guardado si los kilometrajes son negativos o el final es menor al inicial."""
         for rec in self:
             if rec.km_inicial < 0 or rec.km_final < 0:
                 raise ValidationError(_('Los kilometrajes inicial y final no pueden ser negativos.'))
@@ -494,13 +491,17 @@ class GestionPlanilla(models.Model):
                     vals['name'] = f'PLA-{exp.license_plate or "SINPLACA"}-{date_str}'
 
                 contrato_id = vals.get('contrato_id')
-                if contrato_id and not vals.get('liquidacion_ids'):
+                if contrato_id:
                     contrato = self.env['gestion.contrato'].sudo().browse(contrato_id)
-                    first_tarifa = contrato.tarifa_ids[:1]
-                    if first_tarifa:
-                        if first_tarifa.applies_tolls == 'aplica' and 'valor_peajes' not in vals:
-                            vals['valor_peajes'] = first_tarifa.toll_value or 0.0
-                        vals['liquidacion_ids'] = [Command.create({'tarifa_id': first_tarifa.id})]
+                    existing_cmds = list(vals.get('liquidacion_ids') or [])
+                    existing_tarifa_ids = {
+                        cmd[2].get('tarifa_id')
+                        for cmd in existing_cmds
+                        if isinstance(cmd, (list, tuple)) and len(cmd) >= 3 and isinstance(cmd[2], dict)
+                    }
+                    auto_cmds = self._build_auto_billing_commands(contrato, existing_tarifa_ids)
+                    if auto_cmds:
+                        vals['liquidacion_ids'] = auto_cmds + existing_cmds
 
         records = super().create(vals_list)
         for rec in records:
@@ -511,7 +512,6 @@ class GestionPlanilla(models.Model):
         return records
 
     def action_finish_from_portal(self, vals):
-        """Finaliza desde la App Web una jornada que estaba 'en_curso', estampando hora de salida y liquidando."""
         self.ensure_one()
         self.sudo().write(vals)
         self._sync_vehicle_odometer()

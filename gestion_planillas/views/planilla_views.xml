@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- =================================================================== -->
-    <!-- 1. VISTAS BACKEND DE PLANILLA DIARIA (gestion.planilla)             -->
-    <!-- =================================================================== -->
     <record id="view_gestion_planilla_list" model="ir.ui.view">
         <field name="name">gestion.planilla.list</field>
         <field name="model">gestion.planilla</field>
@@ -19,9 +16,9 @@
                 <field name="contacto_id"/>
                 <field name="hora_inicio" widget="float_time"/>
                 <field name="hora_salida" widget="float_time"/>
+                <field name="horas_descontadas" widget="float_time" optional="show"/>
                 <field name="horas_trabajadas" widget="float_time" sum="Total Horas"/>
                 <field name="km_recorridos" sum="Total Km"/>
-                <field name="valor_peajes" sum="Total Peajes" optional="show"/>
                 <field name="is_special_trip" widget="boolean_toggle" optional="show"/>
                 <field name="total_liquidado" sum="Total Liquidado"/>
                 <field name="currency_id" column_invisible="1"/>
@@ -114,7 +111,6 @@
                         <h1>Planilla Diaria — <field name="name" readonly="1" class="oe_inline"/></h1>
                     </div>
 
-                    <!-- Cabecera depurada: sin duplicados ni campos OT innecesarios -->
                     <group>
                         <group>
                             <field name="date"/>
@@ -138,35 +134,40 @@
                                     <field name="hora_salida" widget="float_time"/>
                                     <field name="km_final"/>
                                     <field name="apply_lunch" readonly="1"/>
+                                    <field name="horas_descontadas" widget="float_time" readonly="1"/>
                                 </group>
                                 <group>
                                     <field name="horas_trabajadas" widget="float_time" readonly="1"/>
                                     <field name="km_recorridos" readonly="1"/>
                                     <field name="horas_ordinarias" widget="float_time" readonly="1"/>
                                     <field name="horas_extras" widget="float_time" readonly="1"/>
-                                    <field name="valor_peajes"/>
                                     <field name="is_special_trip"/>
                                     <field name="currency_id" invisible="1"/>
                                 </group>
                             </group>
 
-                            <!-- Cuadro de cálculo tarifario ubicado EXCLUSIVAMENTE en Información de Ruta -->
-                            <group string="Cálculo de Tarifas según Contrato Asignado">
+                            <!-- ÚNICO CUADRO DINÁMICO EN FILAS (Sumar +, Mermar -, Informativo) -->
+                            <group string="Ítems y Liquidación según Contrato Asignado">
                                 <field name="liquidacion_ids" nolabel="1">
-                                    <list editable="bottom">
+                                    <list editable="bottom"
+                                          decoration-muted="aplica == 'no_aplica'"
+                                          decoration-danger="operation_type == 'mermar' and aplica == 'aplica'"
+                                          decoration-success="operation_type == 'sumar' and aplica == 'aplica' and subtotal &gt; 0">
                                         <field name="sequence" widget="handle"/>
                                         <field name="contrato_id" column_invisible="1"/>
+                                        <field name="momento_registrado"/>
+                                        <field name="hora_registro" widget="float_time" optional="show"/>
                                         <field name="tarifa_id" domain="[('contrato_id', '=', parent.contrato_id)]"/>
-                                        <field name="billing_mode"/>
-                                        <field name="horas_ordinarias" widget="float_time"/>
-                                        <field name="horas_especiales" widget="float_time"/>
-                                        <field name="horas_extras" widget="float_time"/>
-                                        <field name="valor_base_ordinario"/>
-                                        <field name="valor_especial"/>
-                                        <field name="valor_extras"/>
-                                        <field name="valor_peajes"/>
-                                        <field name="km_excedidos"/>
-                                        <field name="valor_km_extra"/>
+                                        <field name="operation_type" widget="badge"
+                                               decoration-success="operation_type == 'sumar'"
+                                               decoration-danger="operation_type == 'mermar'"
+                                               decoration-muted="operation_type == 'informativo'"/>
+                                        <field name="aplica" widget="badge"
+                                               decoration-success="aplica == 'aplica'"
+                                               decoration-muted="aplica == 'no_aplica'"/>
+                                        <field name="cantidad"/>
+                                        <field name="valor_unitario"/>
+                                        <field name="detalle_reportado" optional="show"/>
                                         <field name="subtotal" sum="Total Liquidado"/>
                                         <field name="currency_id" column_invisible="1"/>
                                     </list>
@@ -249,5 +250,16 @@
               name="Planillas"
               parent="menu_gestion_planillas_root"
               action="action_gestion_planilla"
+              sequence="10"/>
+
+    <menuitem id="menu_gestion_planillas_config"
+              name="Configuración"
+              parent="menu_gestion_planillas_root"
+              sequence="90"/>
+
+    <menuitem id="menu_gestion_planillas_config_items"
+              name="Ítems de Contrato y Portal"
+              parent="menu_gestion_planillas_config"
+              action="gestion_contratos.action_gestion_contrato_item"
               sequence="10"/>
 </odoo>

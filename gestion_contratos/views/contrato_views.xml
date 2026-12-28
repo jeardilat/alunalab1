@@ -1,7 +1,117 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- =================================================================== -->
-    <!-- 1. VISTAS PRINCIPALES: CONTRATOS (gestion.contrato)                 -->
+    <!-- 1. CATÁLOGO CONFIGURABLE: ÍTEMS DE CONTRATO Y PORTAL (FICHA GUIADA) -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_contrato_item_list" model="ir.ui.view">
+        <field name="name">gestion.contrato.item.list</field>
+        <field name="model">gestion.contrato.item</field>
+        <field name="arch" type="xml">
+            <!-- Sin editable="bottom": al tocar una fila o pulsar Nuevo se abre la ficha vertical guiada -->
+            <list string="Ítems de Contrato y Portal" decoration-info="show_in_portal">
+                <field name="sequence" widget="handle"/>
+                <field name="name" class="fw-bold"/>
+                <field name="usage_scope" widget="badge"
+                       decoration-info="usage_scope == 'portal'"
+                       decoration-muted="usage_scope == 'interno'"/>
+                <field name="item_role"/>
+                <field name="operation_type" widget="badge"
+                       decoration-success="operation_type == 'sumar'"
+                       decoration-danger="operation_type == 'mermar'"
+                       decoration-muted="operation_type == 'informativo'"/>
+                <field name="default_value" invisible="item_role in ('informativo', 'flag_trayecto_especial')"/>
+                <field name="unit_label"/>
+                <field name="show_in_portal" widget="boolean_toggle" string="Ir al Portal"/>
+                <field name="portal_momento" invisible="not show_in_portal"/>
+                <field name="portal_input_type" invisible="not show_in_portal"/>
+                <field name="active" widget="boolean_toggle" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_contrato_item_form" model="ir.ui.view">
+        <field name="name">gestion.contrato.item.form</field>
+        <field name="model">gestion.contrato.item</field>
+        <field name="arch" type="xml">
+            <form string="Ítem de Contrato y Portal">
+                <sheet>
+                    <widget name="web_ribbon" title="Portal Conductor" bg_color="text-bg-info" invisible="not show_in_portal"/>
+                    <widget name="web_ribbon" title="Cálculo Interno" bg_color="text-bg-secondary" invisible="show_in_portal"/>
+
+                    <div class="oe_title">
+                        <label for="name" string="Nombre del Ítem"/>
+                        <h1><field name="name" placeholder="Ej: Desayuno, Almuerzo, Hora Ordinaria, Parqueadero"/></h1>
+                    </div>
+
+                    <group string="Paso 1 · ¿Cómo participa este ítem en la liquidación?">
+                        <field name="item_role"/>
+                        <field name="operation_type" widget="radio" options="{'horizontal': true}"/>
+                        <field name="unit_label" readonly="1"/>
+                        <field name="default_value" invisible="item_role in ('informativo', 'flag_trayecto_especial')"/>
+                        <field name="code" placeholder="Opcional (ej: DESAYUNO, HORA_ORD)"/>
+                        <field name="active" widget="boolean_toggle"/>
+                    </group>
+
+                    <group string="Paso 2 · ¿El conductor debe verlo y llenarlo en su celular (/planilla)?">
+                        <field name="show_in_portal" widget="boolean_toggle"/>
+                    </group>
+
+                    <group string="Paso 3 · ¿Cómo aparecerá la tarjeta en el celular del conductor?"
+                           invisible="not show_in_portal">
+                        <field name="portal_momento" required="show_in_portal"/>
+                        <field name="portal_input_type" required="show_in_portal"/>
+                        <field name="portal_required" widget="boolean_toggle"/>
+                        <field name="portal_value_label"
+                               invisible="portal_input_type == 'aplica_no_aplica'"/>
+                        <field name="portal_value_placeholder"
+                               invisible="portal_input_type == 'aplica_no_aplica'"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gestion_contrato_item_search" model="ir.ui.view">
+        <field name="name">gestion.contrato.item.search</field>
+        <field name="model">gestion.contrato.item</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Ítems de Contrato y Portal">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="item_role"/>
+                <separator/>
+                <filter string="Visibles en Portal Conductor (Azul)" name="filter_portal" domain="[('show_in_portal', '=', True)]"/>
+                <filter string="Solo Cálculo Interno (Negro)" name="filter_interno" domain="[('show_in_portal', '=', False)]"/>
+                <separator/>
+                <filter string="Suman (+)" name="filter_sumar" domain="[('operation_type', '=', 'sumar')]"/>
+                <filter string="Merman / Restan (-)" name="filter_mermar" domain="[('operation_type', '=', 'mermar')]"/>
+                <group>
+                    <filter string="Destino (Portal vs Interno)" name="group_usage_scope" context="{'group_by': 'usage_scope'}"/>
+                    <filter string="Operación (+ / -)" name="group_operation" context="{'group_by': 'operation_type'}"/>
+                    <filter string="Momento en Portal" name="group_momento" context="{'group_by': 'portal_momento'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_contrato_item" model="ir.actions.act_window">
+        <field name="name">Ítems de Contrato y Portal</field>
+        <field name="res_model">gestion.contrato.item</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_usage_scope': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Crea los ítems de tarifas y conceptos para tus contratos
+            </p>
+            <p>
+                Los ítems en <strong>azul (Portal Conductor)</strong> aparecerán en la App móvil <code>/planilla</code>;
+                los ítems en <strong>negro (Solo Cálculo Interno)</strong> se usan únicamente para liquidar tarifas.
+            </p>
+        </field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 2. VISTAS PRINCIPALES: CONTRATOS (gestion.contrato)                 -->
     <!-- =================================================================== -->
     <record id="view_gestion_contrato_list" model="ir.ui.view">
         <field name="name">gestion.contrato.list</field>
@@ -15,11 +125,14 @@
                 <field name="name"/>
                 <field name="partner_id"/>
                 <field name="contract_type_id" optional="show"/>
+                <field name="jornada_hora_inicio" widget="float_time" optional="show"/>
+                <field name="jornada_hora_fin" widget="float_time" optional="show"/>
+                <field name="jornada_horas_base" widget="float_time" optional="show"/>
                 <field name="date_start"/>
                 <field name="date_end"/>
                 <field name="days_to_expire" optional="show"/>
-                <field name="tarifa_count" string="Ítems Tarifa" optional="show"/>
-                <field name="fuec_last_service_number" string="Último FUEC" optional="show"/>
+                <field name="tarifa_count" string="Ítems" optional="show"/>
+                <field name="fuec_last_service_number" string="Último FUEC" optional="hide"/>
                 <field name="supervisor_id" widget="many2one_avatar_user" optional="show"/>
                 <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="show"/>
                 <field name="state" widget="badge"
@@ -60,7 +173,7 @@
                         </div>
                         <div class="d-flex justify-content-between align-items-center small">
                             <span class="text-muted">Vence: <field name="date_end"/></span>
-                            <span class="badge text-bg-info"><field name="tarifa_count"/> tarifas</span>
+                            <span class="badge text-bg-info"><field name="tarifa_count"/> ítems</span>
                         </div>
                     </t>
                 </templates>
@@ -110,10 +223,13 @@
                             <field name="contract_type_id"/>
                             <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
                         </group>
-                        <group string="Vigencia y Control FUEC">
+                        <group string="Vigencia, Jornada Base y FUEC">
                             <field name="date_start"/>
                             <field name="date_end"/>
                             <field name="days_to_expire" readonly="1"/>
+                            <field name="jornada_hora_inicio" widget="float_time"/>
+                            <field name="jornada_hora_fin" widget="float_time"/>
+                            <field name="jornada_horas_base" widget="float_time"/>
                             <field name="supervisor_id" widget="many2one_avatar_user"/>
                             <field name="fuec_last_service_number"/>
                             <field name="company_id" groups="base.group_multi_company"/>
@@ -121,45 +237,56 @@
                     </group>
 
                     <notebook>
-                        <page string="Ítems y Tarifas de Facturación" name="tarifas_tab">
-                            <field name="tarifa_ids">
-                                <list editable="bottom">
+                        <!-- 1. PRIMERA PESTAÑA: RECORRIDO FUEC Y CONDICIONES A ANCHO COMPLETO -->
+                        <page string="Recorrido FUEC y Condiciones" name="fuec_route_tab">
+                            <separator string="Origen - Recorrido - Destino (FUEC)"/>
+                            <field name="origin_destination"
+                                   nolabel="1"
+                                   placeholder="Describe el recorrido autorizado que se imprimirá automáticamente en los FUEC de este contrato..."/>
+
+                            <separator string="Condiciones de Facturación" class="mt-4"/>
+                            <field name="billing_notes"
+                                   nolabel="1"
+                                   placeholder="Fecha de corte, soportes requeridos para facturar, observaciones comerciales..."/>
+                        </page>
+
+                        <!-- 2. SEGUNDA PESTAÑA: ÍTEMS DEL CONTRATO (TABLA RÁPIDA PULIDA) -->
+                        <page string="Ítems del Contrato" name="tarifas_tab">
+                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                                <div class="small text-muted">
+                                    <span class="badge text-bg-info me-1">Azul · En Portal</span> Lo ve y llena el conductor en <code>/planilla</code>.
+                                    <span class="badge text-bg-secondary ms-2 me-1">Negro · Interno</span> Tarifa o regla interna (oculta al conductor).
+                                </div>
+                                <button name="action_load_catalog_items"
+                                        string="Cargar ítems desde Configuración"
+                                        type="object"
+                                        class="btn-secondary btn-sm"
+                                        icon="fa-list-ul"/>
+                            </div>
+
+                            <field name="tarifa_ids" nolabel="1">
+                                <list string="Ítems del Contrato" editable="bottom" decoration-info="show_in_portal">
                                     <field name="sequence" widget="handle"/>
-                                    <field name="code" optional="show"/>
-                                    <field name="name"/>
-                                    <field name="vehicle_type_label" optional="show"/>
-                                    <field name="billing_mode"/>
-                                    <field name="start_time" widget="float_time"/>
-                                    <field name="end_time" widget="float_time"/>
-                                    <field name="lunch_hours" widget="float_time"/>
-                                    <field name="total_hours_day" widget="float_time"/>
-                                    <field name="base_day_value" readonly="billing_mode == 'por_hora'"/>
-                                    <field name="price_hour"/>
-                                    <field name="price_special_hour"/>
-                                    <field name="price_extra_hour"/>
-                                    <field name="applies_tolls"/>
-                                    <field name="toll_value" readonly="applies_tolls != 'aplica'" required="applies_tolls == 'aplica'"/>
-                                    <field name="km_threshold"/>
-                                    <field name="price_extra_km"/>
-                                    <field name="estimated_day_total" sum="Total Estimado Base"/>
-                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="item_id" string="Ítem" required="1"/>
+                                    <field name="item_role" optional="show"/>
+                                    <field name="operation_type" widget="badge"
+                                           decoration-success="operation_type == 'sumar'"
+                                           decoration-danger="operation_type == 'mermar'"
+                                           decoration-muted="operation_type == 'informativo'"/>
+                                    <field name="unit_value" string="Valor / Tarifa"
+                                           invisible="item_role in ('informativo', 'flag_trayecto_especial')"/>
+                                    <field name="unit_label" string="Unidad"/>
+                                    <field name="show_in_portal" widget="boolean_toggle" string="En Portal"/>
+                                    <!-- En filas negras (internas) estas celdas quedan limpias en blanco -->
+                                    <field name="portal_momento" string="Momento" invisible="not show_in_portal"/>
+                                    <field name="portal_input_type" string="Entrada Portal" invisible="not show_in_portal"/>
+                                    <field name="portal_required" widget="boolean_toggle" invisible="not show_in_portal" optional="show"/>
+                                    <field name="notes" optional="hide"/>
                                 </list>
                             </field>
                         </page>
 
-                        <page string="Recorrido FUEC y Condiciones" name="fuec_route_tab">
-                            <group>
-                                <group string="Origen - Recorrido - Destino (FUEC)">
-                                    <field name="origin_destination" nolabel="1"
-                                           placeholder="Describe el recorrido autorizado que se imprimirá automáticamente en los FUEC de este contrato..."/>
-                                </group>
-                                <group string="Condiciones de Facturación">
-                                    <field name="billing_notes" nolabel="1"
-                                           placeholder="Fecha de corte, soportes requeridos para facturar, observaciones comerciales..."/>
-                                </group>
-                            </group>
-                        </page>
-
+                        <!-- 3. TERCERA PESTAÑA: OBSERVACIONES -->
                         <page string="Observaciones" name="notes_tab">
                             <field name="notes" placeholder="Notas internas del contrato..."/>
                         </page>
@@ -203,7 +330,7 @@
     </record>
 
     <!-- =================================================================== -->
-    <!-- 2. CATÁLOGOS: TIPOS DE CONTRATO Y ETIQUETAS                         -->
+    <!-- 3. CATÁLOGOS: TIPOS DE CONTRATO Y ETIQUETAS                         -->
     <!-- =================================================================== -->
     <record id="view_gestion_contrato_tipo_list" model="ir.ui.view">
         <field name="name">gestion.contrato.tipo.list</field>
@@ -242,7 +369,7 @@
     </record>
 
     <!-- =================================================================== -->
-    <!-- 3. MENÚ PRINCIPAL DE GESTIÓN DE CONTRATOS                           -->
+    <!-- 4. MENÚ PRINCIPAL DE GESTIÓN DE CONTRATOS                           -->
     <!-- =================================================================== -->
     <menuitem id="menu_gestion_contratos_root"
               name="Contratos"
@@ -259,6 +386,12 @@
               parent="menu_gestion_contratos_root"
               sequence="100"/>
 
+    <menuitem id="menu_gestion_contratos_items"
+              name="Ítems de Contrato y Portal"
+              parent="menu_gestion_contratos_config"
+              action="action_gestion_contrato_item"
+              sequence="5"/>
+
     <menuitem id="menu_gestion_contratos_tipos"
               name="Tipos de Contrato"
               parent="menu_gestion_contratos_config"
@@ -271,4 +404,3 @@
               action="action_gestion_contrato_tag"
               sequence="20"/>
 </odoo>
-

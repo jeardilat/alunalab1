@@ -1,0 +1,516 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. ÓRDENES DE MANTENIMIENTO (gestion.vehiculo.mantenimiento)        -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_vehiculo_mantenimiento_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.mantenimiento.list</field>
+        <field name="model">gestion.vehiculo.mantenimiento</field>
+        <field name="arch" type="xml">
+            <list string="Órdenes de Mantenimiento"
+                  decoration-success="state == 'aprobado'"
+                  decoration-warning="state == 'por_aprobar'"
+                  decoration-danger="maintenance_type == 'correctivo' and state in ('programado', 'en_taller', 'por_aprobar')"
+                  decoration-muted="state == 'cancelado'">
+                <field name="name" class="fw-bold"/>
+                <field name="license_plate" class="fw-bold"/>
+                <field name="maintenance_type" widget="badge"
+                       decoration-info="maintenance_type == 'preventivo'"
+                       decoration-danger="maintenance_type == 'correctivo'"
+                       decoration-primary="maintenance_type == 'rtm'"/>
+                <field name="intervention_date"/>
+                <field name="next_due_date" optional="show"/>
+                <field name="odometer" optional="show"/>
+                <field name="centro_id"/>
+                <field name="engineer_name" optional="show"/>
+                <field name="technician_name" optional="hide"/>
+                <field name="is_roadside_repair" widget="boolean_toggle" optional="show"/>
+                <field name="owner_total_charge" sum="Total Cargo Propietarios" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-muted="state == 'cancelado'"
+                       decoration-info="state == 'programado'"
+                       decoration-primary="state == 'en_taller'"
+                       decoration-warning="state == 'por_aprobar'"
+                       decoration-success="state == 'aprobado'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_vehiculo_mantenimiento_kanban" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.mantenimiento.kanban</field>
+        <field name="model">gestion.vehiculo.mantenimiento</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state">
+                <field name="name"/>
+                <field name="license_plate"/>
+                <field name="maintenance_type"/>
+                <field name="intervention_date"/>
+                <field name="next_due_date"/>
+                <field name="centro_id"/>
+                <field name="is_roadside_repair"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong><field name="license_plate"/> · <field name="name"/></strong>
+                            <span class="badge text-bg-secondary"><field name="intervention_date"/></span>
+                        </div>
+                        <div class="small mb-2">
+                            <div><field name="maintenance_type"/></div>
+                            <div t-if="record.centro_id.raw_value" class="text-muted">
+                                <i class="fa fa-wrench me-1"/><field name="centro_id"/>
+                            </div>
+                            <div t-if="record.is_roadside_repair.raw_value" class="text-danger fw-bold">
+                                <i class="fa fa-exclamation-triangle me-1"/>Falla en Vía (Art. 5)
+                            </div>
+                        </div>
+                        <div t-if="record.next_due_date.raw_value" class="small text-muted">
+                            Próx. preventivo: <strong><field name="next_due_date"/></strong>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_gestion_vehiculo_mantenimiento_form" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.mantenimiento.form</field>
+        <field name="model">gestion.vehiculo.mantenimiento</field>
+        <field name="arch" type="xml">
+            <form string="Orden de Mantenimiento Vehicular">
+                <header>
+                    <button name="action_start_workshop"
+                            string="Ingresar a Taller"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state != 'programado'"/>
+                    <button name="action_submit_for_approval"
+                            string="Enviar a Aprobación Empresa"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state != 'en_taller'"/>
+                    <button name="action_approve"
+                            string="Aprobar y Habilitar Despacho"
+                            type="object"
+                            class="btn-success"
+                            invisible="state not in ('programado', 'en_taller', 'por_aprobar')"/>
+                    <button name="action_print_vehicle_ficha"
+                            string="Descargar Ficha Técnica PDF"
+                            type="object"
+                            class="btn-secondary"/>
+                    <button name="action_cancel"
+                            string="Cancelar"
+                            type="object"
+                            invisible="state in ('aprobado', 'cancelado')"/>
+                    <button name="action_reset_draft"
+                            string="Reabrir"
+                            type="object"
+                            invisible="state not in ('cancelado', 'aprobado')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="programado,en_taller,por_aprobar,aprobado"/>
+                </header>
+
+                <sheet>
+                    <widget name="web_ribbon" title="Aprobado" bg_color="text-bg-success" invisible="state != 'aprobado'"/>
+                    <widget name="web_ribbon" title="Bloquea Despacho" bg_color="text-bg-danger"
+                            invisible="maintenance_type != 'correctivo' or state in ('aprobado', 'cancelado') or (is_roadside_repair and is_puncture_only)"/>
+
+                    <div class="oe_title">
+                        <label for="name" string="Número de Orden / Ficha"/>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+
+                    <div class="alert alert-danger" role="alert"
+                         invisible="not is_roadside_repair or is_puncture_only or state in ('aprobado', 'cancelado')">
+                        <strong>Art. 5 Resolución 315 de 2013:</strong> Un vehículo intervenido en vía pública (distinto de pinchazo)
+                        <strong>NO puede continuar prestando el servicio</strong>. Asigna un Vehículo de Reemplazo y valida la reparación en centro especializado.
+                    </div>
+
+                    <group>
+                        <group string="Identificación y Tipo">
+                            <field name="expediente_id" readonly="state == 'aprobado'"/>
+                            <field name="owner_partner_id"/>
+                            <field name="maintenance_type" widget="radio" readonly="state == 'aprobado'"/>
+                            <field name="contracted_by" readonly="state == 'aprobado' or maintenance_type != 'correctivo'"/>
+                            <field name="preoperacional_id" invisible="not preoperacional_id"/>
+                        </group>
+                        <group string="Fechas, Odómetro y Vigencia">
+                            <field name="intervention_date" readonly="state == 'aprobado'"/>
+                            <field name="odometer" readonly="state == 'aprobado'"/>
+                            <field name="interval_months"
+                                   invisible="maintenance_type != 'preventivo'"
+                                   readonly="state == 'aprobado'"/>
+                            <field name="next_due_date"
+                                   invisible="maintenance_type != 'preventivo'"
+                                   readonly="state == 'aprobado'"/>
+                            <field name="next_due_km"
+                                   invisible="maintenance_type != 'preventivo'"
+                                   readonly="state == 'aprobado'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Centro Especializado / CDA y Responsable Técnico">
+                            <field name="centro_id"
+                                   required="maintenance_type in ('preventivo', 'rtm')"
+                                   readonly="state == 'aprobado'"/>
+                            <field name="external_workshop_name"
+                                   invisible="maintenance_type != 'correctivo' or contracted_by != 'propietario'"
+                                   readonly="state == 'aprobado'"/>
+                            <field name="engineer_name"
+                                   invisible="maintenance_type == 'rtm'"
+                                   required="maintenance_type == 'preventivo'"
+                                   readonly="state == 'aprobado'"/>
+                            <field name="engineer_license"
+                                   invisible="maintenance_type != 'preventivo'"
+                                   required="maintenance_type == 'preventivo'"
+                                   readonly="state == 'aprobado'"/>
+                            <field name="technician_name"
+                                   invisible="maintenance_type != 'correctivo'"
+                                   required="maintenance_type == 'correctivo'"
+                                   readonly="state == 'aprobado'"/>
+                        </group>
+
+                        <group string="Datos RTM (Art. 1)" invisible="maintenance_type != 'rtm'">
+                            <field name="rtm_certificate_number" readonly="state == 'aprobado'"/>
+                            <field name="rtm_result" readonly="state == 'aprobado'"/>
+                            <field name="rtm_next_expiration" readonly="state == 'aprobado'"/>
+                        </group>
+
+                        <group string="Control de Reparación en Vía (Art. 5)" invisible="maintenance_type != 'correctivo'">
+                            <field name="is_roadside_repair" widget="boolean_toggle" readonly="state == 'aprobado'"/>
+                            <field name="is_puncture_only" widget="boolean_toggle"
+                                   invisible="not is_roadside_repair"
+                                   readonly="state == 'aprobado'"/>
+                            <field name="roadside_location"
+                                   invisible="not is_roadside_repair"
+                                   readonly="state == 'aprobado'"/>
+                            <field name="replacement_expediente_id"
+                                   invisible="not is_roadside_repair or is_puncture_only"
+                                   readonly="state == 'aprobado'"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Actividades e Intervenciones" name="lines_tab">
+                            <p class="text-muted mb-2" invisible="maintenance_type != 'preventivo'">
+                                <strong>Resolución 378 de 2013:</strong> Registra intervenciones o reparaciones reales (no solo revisión/inspección) para poder aprobar el ciclo bimestral.
+                            </p>
+                            <field name="linea_ids" nolabel="1" readonly="state == 'aprobado'">
+                                <list editable="bottom"
+                                      decoration-warning="action_type == 'solo_revision'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="system_category"/>
+                                    <field name="action_type"/>
+                                    <field name="description"/>
+                                    <field name="parts_used"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Cargo al Propietario y Soportes" name="financial_tab">
+                            <group>
+                                <group string="Transparencia Financiera (Parágrafo Arts. 1 y 3)">
+                                    <field name="currency_id" invisible="1"/>
+                                    <field name="direct_service_cost"/>
+                                    <field name="admin_program_cost"/>
+                                    <field name="owner_total_charge" readonly="1" class="fw-bold"/>
+                                    <field name="owner_charge_state"/>
+                                    <field name="invoice_reference"/>
+                                </group>
+                                <group string="Documentos y Evidencias">
+                                    <field name="attachment_ids" widget="many2many_binary" nolabel="1"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Aprobación Empresa y Notas" name="approval_tab">
+                            <group>
+                                <group string="Auditoría de Validación">
+                                    <field name="approved_by_id" readonly="1"/>
+                                    <field name="approved_date" readonly="1"/>
+                                    <field name="approval_notes"/>
+                                </group>
+                                <group string="Observaciones Generales">
+                                    <field name="notes" nolabel="1" placeholder="Observaciones técnicas adicionales..."/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gestion_vehiculo_mantenimiento_search" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.mantenimiento.search</field>
+        <field name="model">gestion.vehiculo.mantenimiento</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Mantenimientos">
+                <field name="name"/>
+                <field name="license_plate"/>
+                <field name="centro_id"/>
+                <field name="engineer_name"/>
+                <field name="technician_name"/>
+                <separator/>
+                <filter string="Preventivos Bimestrales" name="filter_prev" domain="[('maintenance_type', '=', 'preventivo')]"/>
+                <filter string="Correctivos" name="filter_corr" domain="[('maintenance_type', '=', 'correctivo')]"/>
+                <filter string="RTM (CDA)" name="filter_rtm" domain="[('maintenance_type', '=', 'rtm')]"/>
+                <separator/>
+                <filter string="Pendientes de Aprobación" name="filter_pending" domain="[('state', 'in', ('programado', 'en_taller', 'por_aprobar'))]"/>
+                <filter string="Fallas en Vía (Art. 5)" name="filter_roadside" domain="[('is_roadside_repair', '=', True)]"/>
+                <group>
+                    <filter string="Vehículo / Placa" name="group_vehicle" context="{'group_by': 'expediente_id'}"/>
+                    <filter string="Tipo" name="group_type" context="{'group_by': 'maintenance_type'}"/>
+                    <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Centro / CDA" name="group_centro" context="{'group_by': 'centro_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_mantenimiento" model="ir.actions.act_window">
+        <field name="name">Órdenes de Mantenimiento</field>
+        <field name="res_model">gestion.vehiculo.mantenimiento</field>
+        <field name="view_mode">list,kanban,form</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 2. TABLERO DE CONTROL BIMESTRAL DE FLOTA (gestion.vehiculo)         -->
+    <!--    Botones limpios sin íconos rotos + botón rápido + Preventivo     -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_vehiculo_control_mantenimiento_list" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.control.mantenimiento.list</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list string="Control Bimestral de Flota"
+                  create="false"
+                  decoration-danger="preventive_status in ('vencido', 'bloqueado_correctivo')"
+                  decoration-warning="preventive_status == 'por_vencer'"
+                  decoration-muted="preventive_status == 'sin_registro'"
+                  decoration-success="preventive_status == 'al_dia'">
+                <field name="license_plate" class="fw-bold"/>
+                <field name="preventive_status" widget="badge"
+                       decoration-success="preventive_status == 'al_dia'"
+                       decoration-warning="preventive_status == 'por_vencer'"
+                       decoration-danger="preventive_status in ('vencido', 'bloqueado_correctivo')"
+                       decoration-muted="preventive_status == 'sin_registro'"/>
+                <field name="last_preventive_date" string="Último Preventivo"/>
+                <field name="next_preventive_date" string="Próximo (Fecha)" widget="remaining_days"/>
+                <field name="next_preventive_odometer" string="Próximo (Km)" optional="show"/>
+                <field name="km_to_next_preventive" string="Km Restantes" optional="show"/>
+                <field name="has_pending_corrective" string="Bloqueado" widget="boolean_toggle" readonly="1"/>
+                <field name="mantenimiento_count" string="Interv."/>
+                <button name="action_create_preventive_order"
+                        string="+ Preventivo"
+                        type="object"
+                        class="btn-primary"/>
+                <button name="action_open_mantenimientos"
+                        string="Historial"
+                        type="object"
+                        class="btn-secondary"/>
+                <button name="action_print_ficha_mantenimiento_pdf"
+                        string="Ficha PDF"
+                        type="object"
+                        class="btn-secondary"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_vehiculo_control_mantenimiento_search" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.control.mantenimiento.search</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <search string="Buscar en Control Bimestral de Flota">
+                <field name="license_plate"/>
+                <separator/>
+                <filter string="Bloqueados por Correctivo" name="filter_corr_block" domain="[('preventive_status', '=', 'bloqueado_correctivo')]"/>
+                <filter string="Preventivo Vencido" name="filter_vencido" domain="[('preventive_status', '=', 'vencido')]"/>
+                <filter string="Preventivo Por Vencer" name="filter_por_vencer" domain="[('preventive_status', '=', 'por_vencer')]"/>
+                <filter string="Sin Preventivo Registrado" name="filter_sin_reg" domain="[('preventive_status', '=', 'sin_registro')]"/>
+                <filter string="Al Día" name="filter_al_dia" domain="[('preventive_status', '=', 'al_dia')]"/>
+                <group>
+                    <filter string="Estado Mantenimiento" name="group_preventive_status" context="{'group_by': 'preventive_status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_vehiculo_control_mantenimiento" model="ir.actions.act_window">
+        <field name="name">Control Bimestral de Flota</field>
+        <field name="res_model">gestion.vehiculo</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_gestion_vehiculo_control_mantenimiento_list"/>
+        <field name="search_view_id" ref="view_gestion_vehiculo_control_mantenimiento_search"/>
+        <field name="domain">[('state', '=', 'activo')]</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 3. CENTROS ESPECIALIZADOS Y CDAS (gestion.mantenimiento.centro)     -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_mantenimiento_centro_list" model="ir.ui.view">
+        <field name="name">gestion.mantenimiento.centro.list</field>
+        <field name="model">gestion.mantenimiento.centro</field>
+        <field name="arch" type="xml">
+            <list string="Centros Especializados y CDAs">
+                <field name="name" class="fw-bold"/>
+                <field name="center_type" widget="badge"
+                       decoration-info="center_type == 'taller'"
+                       decoration-primary="center_type == 'cda'"
+                       decoration-success="center_type == 'ambos'"/>
+                <field name="has_direct_contract" widget="boolean_toggle"/>
+                <field name="contract_number"/>
+                <field name="contract_expiration"/>
+                <field name="default_engineer_name"/>
+                <field name="default_engineer_license"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_mantenimiento_centro_form" model="ir.ui.view">
+        <field name="name">gestion.mantenimiento.centro.form</field>
+        <field name="model">gestion.mantenimiento.centro</field>
+        <field name="arch" type="xml">
+            <form string="Centro Especializado / CDA">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Nombre del Centro Especializado o CDA"/>
+                        <h1><field name="name" placeholder="Ej: Centro Automotriz Diesel S.A.S."/></h1>
+                    </div>
+                    <group>
+                        <group string="Información de la Entidad">
+                            <field name="center_type"/>
+                            <field name="partner_id"/>
+                            <field name="vat"/>
+                            <field name="phone"/>
+                            <field name="city"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Convenio Directo (Arts. 1 y 3 Res. 315/2013)">
+                            <field name="has_direct_contract" widget="boolean_toggle"/>
+                            <field name="contract_number" invisible="not has_direct_contract"/>
+                            <field name="contract_expiration" invisible="not has_direct_contract"/>
+                            <field name="cda_authorization_code" invisible="center_type == 'taller'"/>
+                        </group>
+                    </group>
+                    <group string="Responsables Técnicos por Defecto">
+                        <field name="default_engineer_name"/>
+                        <field name="default_engineer_license"/>
+                        <field name="default_technician_name"/>
+                    </group>
+                    <group string="Observaciones">
+                        <field name="notes" nolabel="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_gestion_mantenimiento_centro" model="ir.actions.act_window">
+        <field name="name">Centros Especializados y CDAs</field>
+        <field name="res_model">gestion.mantenimiento.centro</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 4. CONFIGURACIÓN DE PARÁMETROS (gestion.mantenimiento.config)       -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_mantenimiento_config_list" model="ir.ui.view">
+        <field name="name">gestion.mantenimiento.config.list</field>
+        <field name="model">gestion.mantenimiento.config</field>
+        <field name="arch" type="xml">
+            <list string="Parámetros de Mantenimiento">
+                <field name="name" class="fw-bold"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="preventive_interval_months"/>
+                <field name="enable_km_control" widget="boolean_toggle"/>
+                <field name="preventive_interval_km"/>
+                <field name="block_dispatch_pending_corrective" widget="boolean_toggle"/>
+                <field name="block_dispatch_expired_preventive" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_mantenimiento_config_form" model="ir.ui.view">
+        <field name="name">gestion.mantenimiento.config.form</field>
+        <field name="model">gestion.mantenimiento.config</field>
+        <field name="arch" type="xml">
+            <form string="Parámetros de Mantenimiento">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="1. Periodicidad y Alertas (Tiempo y Kilometraje)">
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="preventive_interval_months"/>
+                            <field name="alert_days_before"/>
+                            <field name="enable_km_control" widget="boolean_toggle"/>
+                            <field name="preventive_interval_km" invisible="not enable_km_control"/>
+                            <field name="alert_km_before" invisible="not enable_km_control"/>
+                        </group>
+                        <group string="2. Bloqueos de Despacho (FUEC y Planillas)">
+                            <field name="block_dispatch_pending_corrective" widget="boolean_toggle"/>
+                            <field name="block_dispatch_expired_preventive" widget="boolean_toggle"/>
+                            <field name="block_dispatch_missing_preventive" widget="boolean_toggle"/>
+                            <field name="block_dispatch_km_exceeded" widget="boolean_toggle" invisible="not enable_km_control"/>
+                        </group>
+                    </group>
+                    <group string="3. Controles Normativos (Res. 315 y 378 de 2013)">
+                        <field name="require_engineer_preventive" widget="boolean_toggle"/>
+                        <field name="require_real_intervention_lines" widget="boolean_toggle"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_gestion_mantenimiento_config" model="ir.actions.act_window">
+        <field name="name">Parámetros de Mantenimiento</field>
+        <field name="res_model">gestion.mantenimiento.config</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 5. MENÚ PRINCIPAL: MANTENIMIENTO FLOTA                              -->
+    <!-- =================================================================== -->
+    <menuitem id="menu_gestion_mantenimiento_root"
+              name="Mantenimiento Flota"
+              sequence="18"/>
+
+    <menuitem id="menu_gestion_mantenimiento_orders"
+              name="Órdenes y Ficha"
+              parent="menu_gestion_mantenimiento_root"
+              action="action_gestion_vehiculo_mantenimiento"
+              sequence="10"/>
+
+    <menuitem id="menu_gestion_mantenimiento_control"
+              name="Control Bimestral de Flota"
+              parent="menu_gestion_mantenimiento_root"
+              action="action_gestion_vehiculo_control_mantenimiento"
+              sequence="20"/>
+
+    <menuitem id="menu_gestion_mantenimiento_config_root"
+              name="Configuración"
+              parent="menu_gestion_mantenimiento_root"
+              sequence="90"/>
+
+    <menuitem id="menu_gestion_mantenimiento_centros"
+              name="Centros Especializados y CDAs"
+              parent="menu_gestion_mantenimiento_config_root"
+              action="action_gestion_mantenimiento_centro"
+              sequence="10"/>
+
+    <menuitem id="menu_gestion_mantenimiento_params"
+              name="Parámetros y Bloqueos"
+              parent="menu_gestion_mantenimiento_config_root"
+              action="action_gestion_mantenimiento_config"
+              sequence="20"/>
+</odoo>

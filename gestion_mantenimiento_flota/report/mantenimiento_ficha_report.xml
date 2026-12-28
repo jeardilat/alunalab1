@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_ficha_mantenimiento_vehiculo" model="ir.actions.report">
+        <field name="name">Ficha Técnica de Mantenimiento (Res. 315 y 378 de 2013)</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gestion_mantenimiento_flota.report_ficha_mantenimiento_doc</field>
+        <field name="print_report_name">'Ficha_Mantenimiento_%s' % (object.license_plate or 'Vehiculo')</field>
+        <field name="binding_model_id" ref="gestion_vehiculos.model_gestion_vehiculo"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_ficha_mantenimiento_doc">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="v">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size:11px;">
+                        <div style="border-bottom:2px solid #0f172a; padding-bottom:6px; margin-bottom:12px;">
+                            <h2 style="text-align:center; margin:0; font-size:16px;">
+                                FICHA TÉCNICA DE MANTENIMIENTO PREVENTIVO Y CORRECTIVO
+                            </h2>
+                            <p style="text-align:center; margin:2px 0 0; color:#475569; font-size:10px;">
+                                Cumplimiento Resolución 315 de 2013 (Arts. 1, 2, 3 y 5) y Resolución 378 de 2013 — Ministerio de Transporte de Colombia
+                            </p>
+                        </div>
+
+                        <!-- Cabecera del Vehículo -->
+                        <table class="table table-sm table-bordered" style="width:100%; margin-bottom:14px;">
+                            <tr>
+                                <td style="width:18%;"><strong>Placa:</strong></td>
+                                <td style="width:32%;"><strong style="font-size:13px;"><t t-out="v.license_plate or '—'"/></strong></td>
+                                <td style="width:20%;"><strong>Odómetro Actual:</strong></td>
+                                <td style="width:30%;"><t t-out="int(v.vehicle_id.odometer or 0) if v.vehicle_id else 0"/> km</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Vehículo / Marca:</strong></td>
+                                <td><t t-out="v.vehicle_id.model_id.display_name if (v.vehicle_id and v.vehicle_id.model_id) else '—'"/></td>
+                                <td><strong>Último Preventivo:</strong></td>
+                                <td><t t-out="v.last_preventive_date or 'Sin registro'"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Estado Flota:</strong></td>
+                                <td><t t-out="v.state"/></td>
+                                <td><strong>Próximo Preventivo:</strong></td>
+                                <td>
+                                    <strong><t t-out="v.next_preventive_date or 'Pendiente'"/></strong>
+                                    <t t-if="v.next_preventive_odometer"> · <t t-out="int(v.next_preventive_odometer)"/> km</t>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Estado Mecánico:</strong></td>
+                                <td colspan="3">
+                                    <strong><t t-out="dict(v._fields['preventive_status'].selection).get(v.preventive_status)"/></strong>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Historial Cronológico de Intervenciones -->
+                        <h4 style="font-size:13px; margin-bottom:6px;">Historial de Intervenciones Preventivas, Correctivas y RTM</h4>
+                        <table class="table table-sm table-bordered" style="width:100%;">
+                            <thead>
+                                <tr style="background:#f1f5f9;">
+                                    <th style="width:10%;">Fecha</th>
+                                    <th style="width:11%;">Orden / Tipo</th>
+                                    <th style="width:18%;">Centro Especializado / CDA</th>
+                                    <th style="width:16%;">Ing. Mecánico / Técnico</th>
+                                    <th style="width:31%;">Detalle de Actividades Adelantadas</th>
+                                    <th style="width:14%;">Aprobación Empresa</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="records" t-value="v.mantenimiento_ids.filtered(lambda m: m.state != 'cancelado')"/>
+                                <tr t-if="not records">
+                                    <td colspan="6" style="text-align:center; color:#64748b; padding:12px;">
+                                        No existen intervenciones registradas para este vehículo.
+                                    </td>
+                                </tr>
+                                <tr t-foreach="records" t-as="m">
+                                    <td>
+                                        <t t-out="m.intervention_date"/><br/>
+                                        <small><t t-out="int(m.odometer or 0)"/> km</small>
+                                    </td>
+                                    <td>
+                                        <strong><t t-out="m.name"/></strong><br/>
+                                        <t t-out="dict(m._fields['maintenance_type'].selection).get(m.maintenance_type)"/>
+                                        <t t-if="m.is_roadside_repair">
+                                            <br/><span style="color:#b91c1c;">(Falla en vía)</span>
+                                        </t>
+                                    </td>
+                                    <td>
+                                        <t t-out="m.centro_id.name if m.centro_id else (m.external_workshop_name or '—')"/>
+                                        <t t-if="m.centro_id and m.centro_id.contract_number">
+                                            <br/><small>Conv: <t t-out="m.centro_id.contract_number"/></small>
+                                        </t>
+                                    </td>
+                                    <td>
+                                        <t t-if="m.maintenance_type == 'preventivo'">
+                                            <strong><t t-out="m.engineer_name or '—'"/></strong><br/>
+                                            <small>MP: <t t-out="m.engineer_license or '—'"/></small>
+                                        </t>
+                                        <t t-else="">
+                                            <strong><t t-out="m.technician_name or m.engineer_name or '—'"/></strong>
+                                            <t t-if="m.rtm_certificate_number">
+                                                <br/><small>Cert: <t t-out="m.rtm_certificate_number"/></small>
+                                            </t>
+                                        </t>
+                                    </td>
+                                    <td style="white-space:pre-line;"><t t-out="m.activities_summary"/></td>
+                                    <td>
+                                        <t t-if="m.state == 'aprobado'">
+                                            <strong style="color:#166534;">APROBADO</strong><br/>
+                                            <small><t t-out="m.approved_by_id.name or ''"/></small><br/>
+                                            <small><t t-out="m.approved_date"/></small>
+                                        </t>
+                                        <t t-else="">
+                                            <strong style="color:#b91c1c;">
+                                                <t t-out="dict(m._fields['state'].selection).get(m.state)"/>
+                                            </strong>
+                                        </t>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <p style="margin-top:14px; font-size:9.5px; color:#475569;">
+                            Documento oficial generado electrónicamente a disposición permanente de las autoridades de inspección, vigilancia y control
+                            (Ministerio de Transporte y Superintendencia de Transporte) conforme al Art. 3 de la Resolución 315 de 2013 y Resolución 378 de 2013.
+                        </p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

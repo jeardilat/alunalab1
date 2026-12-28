@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 {
-    'name': 'Gestión de Contratos y Tarifas',
-    'version': '20.0.1.0.0',
-    'summary': 'Módulo maestro de contratos comerciales, tipos, etiquetas, consecutivos FUEC por contrato y cuadros tarifarios de facturación por servicio',
+    'name': 'Gestión de Contratos',
+    'version': '20.0.1.2.0',
+    'summary': 'Gestión centralizada de contratos con horario base pactado, catálogo dinámico de ítems (Sumar/Mermar/Informativo) y configuración del portal conductor',
     'category': 'Operations/Fleet',
     'author': 'Tu Empresa',
     'depends': [
@@ -12,6 +12,7 @@
     'data': [
         'security/ir.access.csv',
         'data/contrato_tipo_data.xml',
+        'data/contrato_item_data.xml',
         'data/ir_cron_data.xml',
         'views/contrato_views.xml',
     ],

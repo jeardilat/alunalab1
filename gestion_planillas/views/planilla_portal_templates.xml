@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- =================================================================== -->
-    <!-- 1. APP WEB MÓVIL EN 2 PASOS (INICIAR LABOR -> FINALIZAR LABOR)       -->
+    <!-- 1. APP WEB MÓVIL MULTI-INGRESO (INICIO / EN JORNADA / CIERRE)       -->
     <!-- =================================================================== -->
     <template id="planilla_mobile_form" name="App Planilla Diaria Conductor">
         <t t-set="title">Planilla Diaria</t>
@@ -15,6 +15,103 @@
         </t>
         <t t-call="web.layout">
             <link rel="stylesheet" href="/gestion_operativa/static/src/css/preoperacional_mobile.css?v=2"/>
+            <style>
+                .pl_item_list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+                .pl_item_row {
+                    background: #f8fafc;
+                    border: 1.5px solid #e2e8f0;
+                    border-radius: 12px;
+                    padding: 12px;
+                }
+                .pl_item_header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 6px;
+                    margin-bottom: 8px;
+                }
+                .pl_item_title { font-weight: 700; color: #0f172a; font-size: 15px; }
+                .pl_req_tag {
+                    font-size: 11px;
+                    font-weight: 700;
+                    color: #b91c1c;
+                    background: #fee2e2;
+                    padding: 2px 8px;
+                    border-radius: 999px;
+                }
+                .pl_logged_tag {
+                    font-size: 11px;
+                    font-weight: 700;
+                    color: #166534;
+                    background: #dcfce7;
+                    border: 1px solid #86efac;
+                    padding: 2px 8px;
+                    border-radius: 999px;
+                }
+                .pl_choice_row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+                .pl_choice_btn {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                    padding: 10px;
+                    border-radius: 10px;
+                    border: 1.5px solid #cbd5e1;
+                    background: #ffffff;
+                    font-weight: 700;
+                    color: #334155;
+                    cursor: pointer;
+                    user-select: none;
+                    margin: 0;
+                }
+                .pl_choice_btn input { display: none; }
+                .pl_choice_btn.is_aplica_active {
+                    background: #dcfce7;
+                    border-color: #16a34a;
+                    color: #166534;
+                }
+                .pl_choice_btn.is_no_aplica_active {
+                    background: #f1f5f9;
+                    border-color: #64748b;
+                    color: #1e293b;
+                }
+                .pl_val_wrap { margin-top: 10px; }
+                .pl_val_wrap label {
+                    display: block;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #475569;
+                    margin-bottom: 4px;
+                }
+                .pl_mode_tabs {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 8px;
+                    margin-bottom: 14px;
+                }
+                .pl_tab_btn {
+                    padding: 12px 10px;
+                    border-radius: 12px;
+                    border: 2px solid #cbd5e1;
+                    background: #ffffff;
+                    font-weight: 800;
+                    font-size: 13px;
+                    color: #334155;
+                    cursor: pointer;
+                    text-align: center;
+                }
+                .pl_tab_btn.is_mid_active {
+                    background: #2563eb;
+                    border-color: #1d4ed8;
+                    color: #ffffff;
+                }
+                .pl_tab_btn.is_fin_active {
+                    background: #dc2626;
+                    border-color: #b91c1c;
+                    color: #ffffff;
+                }
+            </style>
 
             <div class="op_page_bg">
                 <div class="op_wrap">
@@ -26,7 +123,7 @@
                             </span>
                         </div>
                         <h1>Planilla Diaria de Operación</h1>
-                        <p>Registra el inicio y cierre de tu jornada con un toque. El sistema captura la hora oficial automáticamente.</p>
+                        <p>Inicia tu jornada, entra las veces que necesites para registrar desayuno, almuerzo o novedades en su hora real y cierra al finalizar.</p>
                     </header>
 
                     <div t-if="error_message" class="op_alert op_alert_danger" style="display:flex;">
@@ -77,7 +174,7 @@
                         </div>
                     </section>
 
-                    <!-- MODO A: INICIAR LABOR -->
+                    <!-- MODO A: INICIAR LABOR (Cuando no hay jornada abierta hoy) -->
                     <form id="startShiftForm" action="/planilla/start" method="post" style="display:none;">
                         <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
                         <input type="hidden" id="startPlacaHidden" name="placa"/>
@@ -99,8 +196,14 @@
                                 <input id="kmInicialInput" name="km_inicial" type="number" min="0" step="1"
                                        class="op_input" required="required" placeholder="Ej: 14255"/>
                                 <small id="kmInicialHint" class="op_hint"/>
-                                <!-- Alerta visual instantánea si el kilometraje inicial es menor al último registrado -->
                                 <div id="kmInicialAlertBox" class="op_alert op_alert_danger"/>
+                            </div>
+
+                            <div id="startDynamicSection" style="display:none; margin-top:16px;">
+                                <label style="font-weight:700; color:#0f172a; margin-bottom:4px;">
+                                    Ítems de Inicio según tu Contrato:
+                                </label>
+                                <div id="startDynamicContainer" class="pl_item_list"/>
                             </div>
                         </section>
 
@@ -111,75 +214,121 @@
                         </div>
                     </form>
 
-                    <!-- MODO B: FINALIZAR LABOR -->
-                    <form id="finishShiftForm" action="/planilla/finish" method="post" enctype="multipart/form-data" style="display:none;">
-                        <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
-                        <input type="hidden" id="finishPlacaHidden" name="placa"/>
-                        <input type="hidden" id="finishCedulaHidden" name="cedula"/>
+                    <!-- MODO B: JORNADA EN CURSO (Selector: Registrar Desayuno/Almuerzo vs Finalizar Labor) -->
+                    <div id="openShiftWrapper" style="display:none;">
+                        <div id="openShiftSummary" class="op_alert op_alert_success" style="display:flex; margin-bottom:12px;"/>
 
-                        <section class="op_card" style="border-left:5px solid #2563eb;">
-                            <div class="op_card_hdr">
-                                <div class="op_card_title_group">
-                                    <span class="op_step_num">2</span>
-                                    <h2 class="op_card_title">Jornada en Curso · Cierre de Salida</h2>
+                        <div class="pl_mode_tabs">
+                            <button type="button" id="tabMidShiftBtn" class="pl_tab_btn is_mid_active">
+                                🍽️ Registrar Desayuno / Almuerzo / Novedad
+                            </button>
+                            <button type="button" id="tabFinishShiftBtn" class="pl_tab_btn">
+                                ■ Finalizar Labor (Cerrar Día)
+                            </button>
+                        </div>
+
+                        <!-- SUB-MODO B1: REGISTRAR CONSUMOS / NOVEDADES EN JORNADA (SIN CERRAR TURNO) -->
+                        <form id="midShiftForm" action="/planilla/log_item" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                            <input type="hidden" id="midPlacaHidden" name="placa"/>
+                            <input type="hidden" id="midCedulaHidden" name="cedula"/>
+
+                            <section class="op_card" style="border-left:5px solid #2563eb;">
+                                <div class="op_card_hdr">
+                                    <div class="op_card_title_group">
+                                        <span class="op_step_num">2</span>
+                                        <h2 class="op_card_title">Registrar Consumo o Novedad en su Hora</h2>
+                                    </div>
                                 </div>
+
+                                <p id="midShiftEmptyMsg" style="display:none; color:#475569; margin:0;">
+                                    Tu contrato no tiene ítems configurados para registrar durante la jornada. Usa el botón <strong>Finalizar Labor</strong> cuando termines tu turno.
+                                </p>
+
+                                <div id="midDynamicSection" style="display:none;">
+                                    <p style="font-size:13px; color:#475569; margin:0 0 8px 0;">
+                                        Marca únicamente el ítem que vas a reportar en este momento (los demás puedes dejarlos sin tocar y registrarlos después).
+                                    </p>
+                                    <div id="midDynamicContainer" class="pl_item_list"/>
+
+                                    <div class="op_field" style="margin-top:14px;">
+                                        <label class="op_photo_btn">
+                                            <span>📷 Adjuntar Foto / Recibo de este registro (opcional)</span>
+                                            <input type="file" name="mid_support_photo" class="op_file_hidden" accept="image/*" capture="environment"/>
+                                        </label>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <div id="midSubmitBar" class="op_submit_bar" style="display:none;">
+                                <button type="submit" id="btnMidShift" class="op_submit_btn" style="background:#2563eb;">
+                                    ✓ Guardar Registro (Seguir en Jornada)
+                                </button>
                             </div>
+                        </form>
 
-                            <div id="openShiftSummary" class="op_alert op_alert_success" style="display:flex; margin-top:0; margin-bottom:14px;"/>
+                        <!-- SUB-MODO B2: FINALIZAR LABOR (CERRAR JORNADA) -->
+                        <form id="finishShiftForm" action="/planilla/finish" method="post" enctype="multipart/form-data" style="display:none;">
+                            <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                            <input type="hidden" id="finishPlacaHidden" name="placa"/>
+                            <input type="hidden" id="finishCedulaHidden" name="cedula"/>
 
-                            <div class="op_grid_2">
+                            <section class="op_card" style="border-left:5px solid #dc2626;">
+                                <div class="op_card_hdr">
+                                    <div class="op_card_title_group">
+                                        <span class="op_step_num">3</span>
+                                        <h2 class="op_card_title">Cierre de Jornada · Finalizar Labor</h2>
+                                    </div>
+                                </div>
+
                                 <div class="op_field">
                                     <label for="kmFinalInput">Kilometraje Final (Tablero) *</label>
                                     <input id="kmFinalInput" name="km_final" type="number" min="0" step="1"
                                            class="op_input" required="required" placeholder="Digita el km actual"/>
                                     <small id="kmFinalHint" class="op_hint"/>
-                                    <!-- Alerta visual instantánea si el kilometraje final es menor al inicial o inusualmente alto -->
                                     <div id="kmFinalAlertBox" class="op_alert op_alert_danger"/>
                                 </div>
 
-                                <div class="op_field">
-                                    <label>Tipo de Jornada</label>
-                                    <div style="padding-top:10px;">
-                                        <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin:0; cursor:pointer;">
-                                            <input type="checkbox" name="is_special_trip" value="1"/>
-                                            <span>¿Trayecto Especial? (Nocturno / Festivo)</span>
-                                        </label>
+                                <div id="finishDynamicSection" style="display:none; margin-top:16px;">
+                                    <label style="font-weight:700; color:#0f172a; margin-bottom:4px;">
+                                        Ítems de Cierre según tu Contrato:
+                                    </label>
+                                    <div id="finishDynamicContainer" class="pl_item_list"/>
+                                </div>
+
+                                <div class="op_field" style="margin-top:14px;">
+                                    <label class="op_photo_btn">
+                                        <span>📷 Adjuntar Soporte / Recibo Final (opcional)</span>
+                                        <input type="file" name="support_photo" class="op_file_hidden" accept="image/*" capture="environment"/>
+                                    </label>
+                                </div>
+
+                                <div class="op_field" style="margin-top:12px;">
+                                    <label for="obsFinishInput">Observaciones (opcional)</label>
+                                    <textarea id="obsFinishInput" name="observations" rows="2" class="op_input"
+                                              placeholder="Novedades del recorrido..."/>
+                                </div>
+
+                                <div class="op_field" style="margin-top:12px;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                        <label style="margin:0;">Firma del Conductor:</label>
+                                        <button type="button" id="btnClearSig" class="op_btn_ghost">Borrar firma</button>
                                     </div>
+                                    <div class="op_sig_wrap">
+                                        <canvas id="sigCanvas" class="op_sig_pad"/>
+                                        <span id="sigPlaceholder" class="op_sig_placeholder">Firme aquí</span>
+                                    </div>
+                                    <input type="hidden" id="sigInput" name="driver_signature"/>
                                 </div>
-                            </div>
+                            </section>
 
-                            <div class="op_field" style="margin-top:12px;">
-                                <label class="op_photo_btn">
-                                    <span>📷 Adjuntar Soporte / Recibo de Peaje (opcional)</span>
-                                    <input type="file" name="support_photo" class="op_file_hidden" accept="image/*" capture="environment"/>
-                                </label>
+                            <div class="op_submit_bar">
+                                <button type="submit" id="btnFinishShift" class="op_submit_btn is_danger">
+                                    ■ Finalizar Labor (Registrar Hora de Salida)
+                                </button>
                             </div>
-
-                            <div class="op_field" style="margin-top:12px;">
-                                <label for="obsFinishInput">Observaciones (opcional)</label>
-                                <textarea id="obsFinishInput" name="observations" rows="2" class="op_input"
-                                          placeholder="Novedades del recorrido o peajes pagados..."/>
-                            </div>
-
-                            <div class="op_field" style="margin-top:12px;">
-                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                                    <label style="margin:0;">Firma del Conductor:</label>
-                                    <button type="button" id="btnClearSig" class="op_btn_ghost">Borrar firma</button>
-                                </div>
-                                <div class="op_sig_wrap">
-                                    <canvas id="sigCanvas" class="op_sig_pad"/>
-                                    <span id="sigPlaceholder" class="op_sig_placeholder">Firme aquí</span>
-                                </div>
-                                <input type="hidden" id="sigInput" name="driver_signature"/>
-                            </div>
-                        </section>
-
-                        <div class="op_submit_bar">
-                            <button type="submit" id="btnFinishShift" class="op_submit_btn is_danger">
-                                ■ Finalizar Labor (Registrar Hora de Salida)
-                            </button>
-                        </div>
-                    </form>
+                        </form>
+                    </div>
                 </div>
             </div>
 
@@ -200,21 +349,58 @@
                     const kmInicialInput = document.getElementById("kmInicialInput");
                     const kmInicialHint = document.getElementById("kmInicialHint");
                     const kmInicialAlertBox = document.getElementById("kmInicialAlertBox");
+                    const startDynamicSection = document.getElementById("startDynamicSection");
+                    const startDynamicContainer = document.getElementById("startDynamicContainer");
                     const btnStartShift = document.getElementById("btnStartShift");
+
+                    const openShiftWrapper = document.getElementById("openShiftWrapper");
+                    const openShiftSummary = document.getElementById("openShiftSummary");
+                    const tabMidShiftBtn = document.getElementById("tabMidShiftBtn");
+                    const tabFinishShiftBtn = document.getElementById("tabFinishShiftBtn");
+
+                    const midShiftForm = document.getElementById("midShiftForm");
+                    const midPlacaHidden = document.getElementById("midPlacaHidden");
+                    const midCedulaHidden = document.getElementById("midCedulaHidden");
+                    const midShiftEmptyMsg = document.getElementById("midShiftEmptyMsg");
+                    const midDynamicSection = document.getElementById("midDynamicSection");
+                    const midDynamicContainer = document.getElementById("midDynamicContainer");
+                    const midSubmitBar = document.getElementById("midSubmitBar");
+                    const btnMidShift = document.getElementById("btnMidShift");
 
                     const finishShiftForm = document.getElementById("finishShiftForm");
                     const finishPlacaHidden = document.getElementById("finishPlacaHidden");
                     const finishCedulaHidden = document.getElementById("finishCedulaHidden");
-                    const openShiftSummary = document.getElementById("openShiftSummary");
                     const kmFinalInput = document.getElementById("kmFinalInput");
                     const kmFinalHint = document.getElementById("kmFinalHint");
                     const kmFinalAlertBox = document.getElementById("kmFinalAlertBox");
+                    const finishDynamicSection = document.getElementById("finishDynamicSection");
+                    const finishDynamicContainer = document.getElementById("finishDynamicContainer");
                     const btnFinishShift = document.getElementById("btnFinishShift");
 
                     let timer = null;
                     let currentLastOdometer = 0;
                     let currentStartKm = 0;
+                    let lastRenderedStartKey = "";
+                    let lastRenderedMidKey = "";
+                    let lastRenderedFinishKey = "";
                     const MAX_DAILY_KM_WARNING = 1500;
+
+                    function setOpenShiftTab(mode) {
+                        if (mode === "mid") {
+                            tabMidShiftBtn.className = "pl_tab_btn is_mid_active";
+                            tabFinishShiftBtn.className = "pl_tab_btn";
+                            midShiftForm.style.display = "block";
+                            finishShiftForm.style.display = "none";
+                        } else {
+                            tabMidShiftBtn.className = "pl_tab_btn";
+                            tabFinishShiftBtn.className = "pl_tab_btn is_fin_active";
+                            midShiftForm.style.display = "none";
+                            finishShiftForm.style.display = "block";
+                            resizeCanvas();
+                        }
+                    }
+                    tabMidShiftBtn.addEventListener("click", () => setOpenShiftTab("mid"));
+                    tabFinishShiftBtn.addEventListener("click", () => setOpenShiftTab("finish"));
 
                     function updateClock() {
                         const now = new Date();
@@ -246,7 +432,153 @@
                         box.appendChild(div);
                     }
 
-                    // Validación visual en tiempo real para Kilometraje Inicial (Iniciar Labor)
+                    // Dibuja los ítems dinámicos en tarjetas verticales.
+                    // Si isMidMode=true, los botones Aplica/No Aplica arrancan sin marcar para enviar solo lo que el conductor toque.
+                    function renderDynamicItems(sectionEl, containerEl, items, isMidMode) {
+                        containerEl.textContent = "";
+                        if (!items || !items.length) {
+                            sectionEl.style.display = "none";
+                            return false;
+                        }
+                        sectionEl.style.display = "block";
+
+                        items.forEach(function (it) {
+                            const row = document.createElement("div");
+                            row.className = "pl_item_row";
+
+                            const hdr = document.createElement("div");
+                            hdr.className = "pl_item_header";
+                            const title = document.createElement("span");
+                            title.className = "pl_item_title";
+                            title.textContent = it.name;
+                            hdr.appendChild(title);
+
+                            if (it.already_logged) {
+                                const logTag = document.createElement("span");
+                                logTag.className = "pl_logged_tag";
+                                logTag.textContent = "✓ Registrado: " + it.logged_summary;
+                                hdr.appendChild(logTag);
+                            } else if (it.is_required) {
+                                const reqTag = document.createElement("span");
+                                reqTag.className = "pl_req_tag";
+                                reqTag.textContent = "Obligatorio";
+                                hdr.appendChild(reqTag);
+                            }
+                            row.appendChild(hdr);
+
+                            const prefix = "portal_tarifa_" + it.tarifa_id;
+
+                            if (it.input_type === "aplica_no_aplica" || it.input_type === "aplica_y_valor") {
+                                const choiceRow = document.createElement("div");
+                                choiceRow.className = "pl_choice_row";
+
+                                const lblAplica = document.createElement("label");
+                                lblAplica.className = "pl_choice_btn";
+                                const radAplica = document.createElement("input");
+                                radAplica.type = "radio";
+                                radAplica.name = prefix + "_aplica";
+                                radAplica.value = "aplica";
+                                if (!isMidMode &amp;&amp; it.is_required) radAplica.required = true;
+                                lblAplica.appendChild(radAplica);
+                                lblAplica.appendChild(document.createTextNode("✓ Aplica"));
+
+                                const lblNo = document.createElement("label");
+                                const autoCheckNo = !isMidMode &amp;&amp; !it.is_required;
+                                lblNo.className = autoCheckNo ? "pl_choice_btn is_no_aplica_active" : "pl_choice_btn";
+                                const radNo = document.createElement("input");
+                                radNo.type = "radio";
+                                radNo.name = prefix + "_aplica";
+                                radNo.value = "no_aplica";
+                                radNo.checked = autoCheckNo;
+                                lblNo.appendChild(radNo);
+                                lblNo.appendChild(document.createTextNode("✕ No Aplica"));
+
+                                choiceRow.appendChild(lblAplica);
+                                choiceRow.appendChild(lblNo);
+                                row.appendChild(choiceRow);
+
+                                let valWrap = null;
+                                let valInput = null;
+                                if (it.input_type === "aplica_y_valor") {
+                                    valWrap = document.createElement("div");
+                                    valWrap.className = "pl_val_wrap";
+                                    valWrap.style.display = "none";
+
+                                    const valLbl = document.createElement("label");
+                                    valLbl.textContent = it.value_label || "Valor / Cantidad";
+                                    valInput = document.createElement("input");
+                                    valInput.type = "text";
+                                    valInput.inputMode = "decimal";
+                                    valInput.name = prefix + "_val";
+                                    valInput.className = "op_input";
+                                    valInput.placeholder = it.value_placeholder || "Ingresa el valor";
+
+                                    valWrap.appendChild(valLbl);
+                                    valWrap.appendChild(valInput);
+                                    row.appendChild(valWrap);
+                                }
+
+                                function syncChoiceStyle() {
+                                    if (radAplica.checked) {
+                                        lblAplica.className = "pl_choice_btn is_aplica_active";
+                                        lblNo.className = "pl_choice_btn";
+                                        if (valWrap) {
+                                            valWrap.style.display = "block";
+                                            if (!isMidMode &amp;&amp; it.is_required &amp;&amp; valInput) valInput.required = true;
+                                        }
+                                    } else if (radNo.checked) {
+                                        lblAplica.className = "pl_choice_btn";
+                                        lblNo.className = "pl_choice_btn is_no_aplica_active";
+                                        if (valWrap) {
+                                            valWrap.style.display = "none";
+                                            if (valInput) {
+                                                valInput.required = false;
+                                                valInput.value = "";
+                                            }
+                                        }
+                                    }
+                                }
+                                radAplica.addEventListener("change", syncChoiceStyle);
+                                radNo.addEventListener("change", syncChoiceStyle);
+                            } else if (it.input_type === "valor_numerico") {
+                                const valWrap = document.createElement("div");
+                                valWrap.className = "pl_val_wrap";
+                                valWrap.style.marginTop = "2px";
+                                const valLbl = document.createElement("label");
+                                valLbl.textContent = it.value_label || "Valor / Cantidad";
+                                const valInput = document.createElement("input");
+                                valInput.type = "number";
+                                valInput.min = "0";
+                                valInput.step = "any";
+                                valInput.name = prefix + "_val";
+                                valInput.className = "op_input";
+                                valInput.placeholder = it.value_placeholder || "0";
+                                if (!isMidMode &amp;&amp; it.is_required) valInput.required = true;
+                                valWrap.appendChild(valLbl);
+                                valWrap.appendChild(valInput);
+                                row.appendChild(valWrap);
+                            } else {
+                                const valWrap = document.createElement("div");
+                                valWrap.className = "pl_val_wrap";
+                                valWrap.style.marginTop = "2px";
+                                const valLbl = document.createElement("label");
+                                valLbl.textContent = it.value_label || "Detalle";
+                                const valInput = document.createElement("input");
+                                valInput.type = "text";
+                                valInput.name = prefix + "_val";
+                                valInput.className = "op_input";
+                                valInput.placeholder = it.value_placeholder || "Escribe aquí...";
+                                if (!isMidMode &amp;&amp; it.is_required) valInput.required = true;
+                                valWrap.appendChild(valLbl);
+                                valWrap.appendChild(valInput);
+                                row.appendChild(valWrap);
+                            }
+
+                            containerEl.appendChild(row);
+                        });
+                        return true;
+                    }
+
                     function validateKmInicial() {
                         const raw = (kmInicialInput.value || "").trim();
                         if (!raw) {
@@ -256,10 +588,7 @@
                         }
                         const val = Number(raw);
                         if (Number.isNaN(val) || val &lt; 0) {
-                            setBox(
-                                kmInicialAlertBox, true, "op_alert_danger", "✕",
-                                "Kilometraje inválido:", "Ingresa un número positivo."
-                            );
+                            setBox(kmInicialAlertBox, true, "op_alert_danger", "✕", "Kilometraje inválido:", "Ingresa un número positivo.");
                             btnStartShift.disabled = true;
                             return false;
                         }
@@ -277,7 +606,6 @@
                         return true;
                     }
 
-                    // Validación visual en tiempo real para Kilometraje Final (Finalizar Labor)
                     function validateKmFinal() {
                         const raw = (kmFinalInput.value || "").trim();
                         if (!raw) {
@@ -287,10 +615,7 @@
                         }
                         const val = Number(raw);
                         if (Number.isNaN(val) || val &lt; 0) {
-                            setBox(
-                                kmFinalAlertBox, true, "op_alert_danger", "✕",
-                                "Kilometraje inválido:", "Ingresa un número positivo."
-                            );
+                            setBox(kmFinalAlertBox, true, "op_alert_danger", "✕", "Kilometraje inválido:", "Ingresa un número positivo.");
                             btnFinishShift.disabled = true;
                             return false;
                         }
@@ -313,10 +638,7 @@
                             btnFinishShift.disabled = false;
                             return true;
                         }
-                        setBox(
-                            kmFinalAlertBox, true, "op_alert_success", "✓",
-                            "Recorrido válido:", diff + " km recorridos en esta jornada."
-                        );
+                        setBox(kmFinalAlertBox, true, "op_alert_success", "✓", "Recorrido válido:", diff + " km recorridos en esta jornada.");
                         btnFinishShift.disabled = false;
                         return true;
                     }
@@ -333,6 +655,8 @@
 
                         startPlacaHidden.value = placa;
                         startCedulaHidden.value = cedula;
+                        midPlacaHidden.value = placa;
+                        midCedulaHidden.value = cedula;
                         finishPlacaHidden.value = placa;
                         finishCedulaHidden.value = cedula;
 
@@ -342,7 +666,7 @@
                             setBox(driverBox, false);
                             goPreopWrap.style.display = "none";
                             startShiftForm.style.display = "none";
-                            finishShiftForm.style.display = "none";
+                            openShiftWrapper.style.display = "none";
                             return;
                         }
 
@@ -371,22 +695,18 @@
                                 setBox(preopGateBox, false);
                                 goPreopWrap.style.display = "none";
                                 startShiftForm.style.display = "none";
-                                finishShiftForm.style.display = "none";
+                                openShiftWrapper.style.display = "none";
                                 return;
                             }
 
-                            setBox(
-                                vehicleBox, true, "op_alert_success", "✓",
-                                "Vehículo " + data.vehicle_plate + ":",
-                                "Contrato " + data.vehicle_contrato
-                            );
+                            setBox(vehicleBox, true, "op_alert_success", "✓", "Vehículo " + data.vehicle_plate + ":", "Contrato " + data.vehicle_contrato);
 
                             if (!data.preop_ok) {
                                 setBox(preopGateBox, true, "op_alert_danger", "✕", "Bloqueado:", data.preop_msg);
                                 goPreopLink.href = "/preoperacional/" + data.vehicle_plate;
                                 goPreopWrap.style.display = "block";
                                 startShiftForm.style.display = "none";
-                                finishShiftForm.style.display = "none";
+                                openShiftWrapper.style.display = "none";
                                 return;
                             }
 
@@ -395,23 +715,43 @@
 
                             if (data.has_open_shift) {
                                 startShiftForm.style.display = "none";
-                                finishShiftForm.style.display = "block";
+                                openShiftWrapper.style.display = "block";
                                 if (!cedulaInput.value &amp;&amp; data.driver_vat) {
                                     cedulaInput.value = data.driver_vat;
+                                    midCedulaHidden.value = data.driver_vat;
                                     finishCedulaHidden.value = data.driver_vat;
                                 }
                                 currentStartKm = Number(data.km_inicial || 0);
+                                let extraTxt = "";
+                                if (data.logged_items_summary &amp;&amp; data.logged_items_summary.length) {
+                                    extraTxt = " · Registrados hoy: " + data.logged_items_summary.join(" | ");
+                                }
                                 setBox(
                                     openShiftSummary, true, "op_alert_success", "⏱",
-                                    "Labor iniciada a las " + data.hora_inicio_str + ":",
-                                    "Km Inicial: " + currentStartKm + " km · Conductor: " + data.driver_name
+                                    "Jornada EN CURSO desde " + data.hora_inicio_str + ":",
+                                    "Km Inicial: " + currentStartKm + " km · " + data.driver_name + extraTxt
                                 );
                                 kmFinalInput.min = String(currentStartKm);
                                 kmFinalHint.textContent = "Debe ser igual o mayor a " + currentStartKm + " km";
+
+                                const mKey = placa + "|" + JSON.stringify(data.mid_items || []);
+                                if (mKey !== lastRenderedMidKey) {
+                                    const hasMid = renderDynamicItems(midDynamicSection, midDynamicContainer, data.mid_items || [], true);
+                                    midShiftEmptyMsg.style.display = hasMid ? "none" : "block";
+                                    midSubmitBar.style.display = hasMid ? "block" : "none";
+                                    setOpenShiftTab(hasMid ? "mid" : "finish");
+                                    lastRenderedMidKey = mKey;
+                                }
+
+                                const fKey = placa + "|" + JSON.stringify(data.finish_items || []);
+                                if (fKey !== lastRenderedFinishKey) {
+                                    renderDynamicItems(finishDynamicSection, finishDynamicContainer, data.finish_items || [], false);
+                                    lastRenderedFinishKey = fKey;
+                                }
                                 validateKmFinal();
                                 resizeCanvas();
                             } else {
-                                finishShiftForm.style.display = "none";
+                                openShiftWrapper.style.display = "none";
                                 startShiftForm.style.display = "block";
                                 currentLastOdometer = Number(data.last_odometer || 0);
                                 if (!kmInicialInput.value &amp;&amp; currentLastOdometer) {
@@ -419,6 +759,12 @@
                                 }
                                 kmInicialInput.min = String(currentLastOdometer);
                                 kmInicialHint.textContent = "Último odómetro registrado: " + currentLastOdometer + " km";
+
+                                const sKey = placa + "|" + JSON.stringify(data.start_items || []);
+                                if (sKey !== lastRenderedStartKey) {
+                                    renderDynamicItems(startDynamicSection, startDynamicContainer, data.start_items || [], false);
+                                    lastRenderedStartKey = sKey;
+                                }
                                 validateKmInicial();
                             }
                         } catch (err) {
@@ -508,6 +854,13 @@
                         btnStartShift.textContent = "Registrando inicio de labor...";
                     });
 
+                    midShiftForm.addEventListener("submit", () => {
+                        midPlacaHidden.value = placaInput.value;
+                        midCedulaHidden.value = cedulaInput.value;
+                        btnMidShift.disabled = true;
+                        btnMidShift.textContent = "Guardando registro en jornada...";
+                    });
+
                     finishShiftForm.addEventListener("submit", (ev) => {
                         if (!validateKmFinal()) {
                             ev.preventDefault();
@@ -528,7 +881,7 @@
     </template>
 
     <!-- =================================================================== -->
-    <!-- 2. PANTALLA DE CONFIRMACIÓN (INICIO O CIERRE DE JORNADA)            -->
+    <!-- 2. PANTALLA DE CONFIRMACIÓN (INICIO / NOVEDAD EN JORNADA / CIERRE)  -->
     <!-- =================================================================== -->
     <template id="planilla_mobile_success" name="Confirmación Planilla Diaria">
         <t t-set="title">Planilla Diaria</t>
@@ -555,12 +908,33 @@
                             </div>
 
                             <div class="op_summary_box is_warn" style="text-align:left;">
-                                <strong>Datos bloqueados de tu jornada:</strong>
+                                <strong>Datos registrados al inicio:</strong>
                                 <div class="op_preline">
                                     • Referencia: <t t-out="planilla.name"/>
                                     • Hora Inicio: <t t-out="stamped_time"/>
                                     • Kilometraje Inicial: <t t-out="int(planilla.km_inicial)"/> km
-                                    • Al terminar tu turno, vuelve a abrir este mismo enlace para pulsar <strong>Finalizar Labor</strong>.
+                                    • Puedes volver a entrar a este enlace en cualquier momento del día para registrar desayuno, almuerzo o finalizar tu labor.
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-elif="step_mode == 'logged_item'">
+                            <h1 class="op_success_title">¡Registro Guardado!</h1>
+                            <p class="op_success_sub">
+                                <strong><t t-out="planilla.license_plate"/></strong> · <t t-out="planilla.driver_name"/> · <t t-out="planilla.date"/>
+                            </p>
+
+                            <div class="op_status_banner is_ok">
+                                REGISTRADO A LAS <t t-out="stamped_time"/> · TU JORNADA SIGUE EN CURSO
+                            </div>
+
+                            <div class="op_summary_box is_warn" style="text-align:left;">
+                                <strong>Ítems registrados hasta ahora hoy:</strong>
+                                <div class="op_preline">
+                                    • Referencia: <t t-out="planilla.name"/> (Inicio: <t t-out="planilla.hora_inicio_str"/>)
+                                    <t t-foreach="planilla.liquidacion_ids.filtered(lambda l: l.momento_registrado in ('inicio', 'en_jornada'))" t-as="lin">
+                                        • <t t-out="lin.tarifa_id.name"/>: <t t-out="lin.display_portal_summary"/>
+                                    </t>
                                 </div>
                             </div>
                         </t>
@@ -579,8 +953,12 @@
                                 <strong>Resumen oficial de tu jornada:</strong>
                                 <div class="op_preline">
                                     • Hora Inicio: <t t-out="planilla.hora_inicio_str"/> · Hora Salida: <t t-out="stamped_time"/>
+                                    • Horas descontadas (Almuerzo/Mermas): <t t-out="'%.2f' % planilla.horas_descontadas"/> h
                                     • Horas netas trabajadas: <t t-out="'%.2f' % planilla.horas_trabajadas"/> h
                                     • Kilometraje: <t t-out="int(planilla.km_inicial)"/> km → <t t-out="int(planilla.km_final)"/> km (<t t-out="int(planilla.km_recorridos)"/> km recorridos)
+                                    <t t-foreach="planilla.liquidacion_ids.filtered(lambda l: l.momento_registrado in ('inicio', 'en_jornada', 'fin'))" t-as="lin">
+                                        • <t t-out="lin.tarifa_id.name"/>: <t t-out="lin.display_portal_summary"/>
+                                    </t>
                                 </div>
                             </div>
                         </t>

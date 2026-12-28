@@ -1,2 +1,3 @@
 id,name,model_id,group_id/id,operation,domain
 access_fuec_fuec_user,fuec.fuec.user,fuec.fuec,base.group_user,crud,
+access_fuec_relevo_wizard_user,fuec.relevo.wizard.user,fuec.relevo.wizard,base.group_user,crud,

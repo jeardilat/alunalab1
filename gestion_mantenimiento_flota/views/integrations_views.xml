@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =================================================================== -->
+    <!-- 1. HERENCIA EN EXPEDIENTE VEHICULAR (gestion_vehiculos)             -->
+    <!--    Agrega 2 Smart Buttons + Pestaña Mantenimiento con acciones      -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_vehiculo_form_mantenimiento" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.form.mantenimiento</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="inherit_id" ref="gestion_vehiculos.view_gestion_vehiculo_form"/>
+        <field name="arch" type="xml">
+            <!-- Smart Buttons dentro del button_box existente -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_mantenimientos"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-wrench">
+                    <field name="mantenimiento_count" widget="statinfo" string="Mantenimientos"/>
+                </button>
+                <button name="action_print_ficha_mantenimiento_pdf"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-file-pdf-o"
+                        string="Ficha Mnt. PDF"/>
+            </xpath>
+
+            <!-- Nueva pestaña con botones rápidos, estado bimestral y tabla de historial -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Mantenimiento (Res. 315/378)" name="maintenance_tab">
+                    <div class="d-flex gap-2 mb-3 flex-wrap">
+                        <button name="action_create_preventive_order"
+                                string="+ Registrar Preventivo Bimestral"
+                                type="object"
+                                class="btn-primary btn-sm"/>
+                        <button name="action_create_corrective_order"
+                                string="+ Registrar Correctivo / Falla"
+                                type="object"
+                                class="btn-danger btn-sm"/>
+                        <button name="action_print_ficha_mantenimiento_pdf"
+                                string="Descargar Ficha Técnica PDF"
+                                type="object"
+                                class="btn-secondary btn-sm"/>
+                    </div>
+
+                    <div class="alert alert-danger" role="alert" invisible="not has_pending_corrective">
+                        <strong>DESPACHO BLOQUEADO (Art. 2 Res. 315 de 2013):</strong>
+                        Este vehículo tiene una intervención correctiva o falla en vía pendiente de aprobación por la empresa.
+                    </div>
+
+                    <div class="alert alert-warning" role="alert" invisible="preventive_status != 'vencido'">
+                        <strong>PREVENTIVO BIMESTRAL VENCIDO (Art. 3 Res. 315 de 2013):</strong>
+                        La fecha o el kilometraje del mantenimiento preventivo está vencido. Registra y aprueba un nuevo preventivo para habilitar el despacho.
+                    </div>
+
+                    <group>
+                        <group string="Estado Bimestral y Bloqueo">
+                            <field name="preventive_status" widget="badge"
+                                   decoration-success="preventive_status == 'al_dia'"
+                                   decoration-warning="preventive_status == 'por_vencer'"
+                                   decoration-danger="preventive_status in ('vencido', 'bloqueado_correctivo')"
+                                   decoration-muted="preventive_status == 'sin_registro'"/>
+                            <field name="has_pending_corrective" widget="boolean_toggle" readonly="1"/>
+                            <field name="last_preventive_date" readonly="1"/>
+                            <field name="next_preventive_date" readonly="1"/>
+                        </group>
+                        <group string="Control por Kilometraje">
+                            <field name="last_preventive_odometer" readonly="1"/>
+                            <field name="next_preventive_odometer" readonly="1"/>
+                            <field name="km_to_next_preventive" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <separator string="Historial de Intervenciones Preventivas, Correctivas y RTM"/>
+                    <field name="mantenimiento_ids" nolabel="1" context="{'default_expediente_id': id}">
+                        <list string="Mantenimientos del Vehículo"
+                              decoration-success="state == 'aprobado'"
+                              decoration-warning="state == 'por_aprobar'"
+                              decoration-danger="maintenance_type == 'correctivo' and state in ('programado', 'en_taller', 'por_aprobar')"
+                              decoration-muted="state == 'cancelado'">
+                            <field name="name" class="fw-bold"/>
+                            <field name="intervention_date"/>
+                            <field name="maintenance_type" widget="badge"
+                                   decoration-info="maintenance_type == 'preventivo'"
+                                   decoration-danger="maintenance_type == 'correctivo'"
+                                   decoration-primary="maintenance_type == 'rtm'"/>
+                            <field name="centro_id"/>
+                            <field name="engineer_name" optional="show"/>
+                            <field name="next_due_date" optional="show"/>
+                            <field name="odometer" optional="show"/>
+                            <field name="state" widget="badge"
+                                   decoration-muted="state == 'cancelado'"
+                                   decoration-info="state == 'programado'"
+                                   decoration-primary="state == 'en_taller'"
+                                   decoration-warning="state == 'por_aprobar'"
+                                   decoration-success="state == 'aprobado'"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- =================================================================== -->
+    <!-- 2. HERENCIA EN PREOPERACIONAL (gestion_operativa)                   -->
+    <!--    Permite crear o abrir la Orden Correctiva desde un NO APTO       -->
+    <!-- =================================================================== -->
+    <record id="view_gestion_preoperacional_form_mantenimiento" model="ir.ui.view">
+        <field name="name">gestion.preoperacional.form.mantenimiento</field>
+        <field name="model">gestion.preoperacional</field>
+        <field name="inherit_id" ref="gestion_operativa.view_gestion_preoperacional_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_create_corrective_order"
+                        string="Generar Orden Correctiva"
+                        type="object"
+                        class="btn-danger"
+                        invisible="state != 'no_apto' or mantenimiento_id"/>
+                <button name="action_create_corrective_order"
+                        string="Ver Orden Correctiva"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="not mantenimiento_id"/>
+            </xpath>
+
+            <xpath expr="//sheet" position="inside">
+                <field name="mantenimiento_id" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

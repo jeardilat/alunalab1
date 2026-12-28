@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_gestion_mantenimiento_config_user,gestion.mantenimiento.config.user,gestion.mantenimiento.config,base.group_user,crud,
+access_gestion_mantenimiento_centro_user,gestion.mantenimiento.centro.user,gestion.mantenimiento.centro,base.group_user,crud,
+access_gestion_vehiculo_mantenimiento_user,gestion.vehiculo.mantenimiento.user,gestion.vehiculo.mantenimiento,base.group_user,crud,
+access_gestion_vehiculo_mantenimiento_linea_user,gestion.vehiculo.mantenimiento.linea.user,gestion.vehiculo.mantenimiento.linea,base.group_user,crud,

@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
-from odoo import api, fields, models
+from odoo import api, fields, models, _
+
+from .planilla import format_float_hhmm
 
 
 class GestionPlanillaLiquidacion(models.Model):
-    """Línea de cálculo tarifario de la Planilla Diaria según el Contrato asignado al vehículo."""
+    """Fila única y dinámica de ítem/liquidación en Planilla Diaria con soporte Sumar (+), Mermar (-) y hora exacta."""
     _name = 'gestion.planilla.liquidacion'
-    _description = 'Cálculo de Tarifa en Planilla Diaria'
+    _description = 'Ítem y Liquidación de Planilla Diaria'
     _order = 'sequence asc, id asc'
 
     sequence = fields.Integer(string='Orden', default=10)
@@ -23,13 +25,19 @@ class GestionPlanillaLiquidacion(models.Model):
     )
     tarifa_id = fields.Many2one(
         comodel_name='gestion.contrato.tarifa',
-        string='Ítem / Tarifa del Contrato',
+        string='Ítem del Contrato',
         required=True,
         domain="[('contrato_id', '=', contrato_id), ('active', '=', True)]",
     )
-    billing_mode = fields.Selection(
-        related='tarifa_id.billing_mode',
-        string='Modalidad',
+    item_role = fields.Selection(
+        related='tarifa_id.item_role',
+        string='Tipo de Cálculo',
+        readonly=True,
+    )
+    operation_type = fields.Selection(
+        related='tarifa_id.operation_type',
+        string='Operación',
+        store=True,
         readonly=True,
     )
     currency_id = fields.Many2one(
@@ -38,140 +46,152 @@ class GestionPlanillaLiquidacion(models.Model):
         readonly=True,
     )
 
-    # Cantidades tomadas de la planilla (o ajustables por línea si hubo varios ítems en el día)
-    horas_ordinarias = fields.Float(
-        string='Horas Ordinarias',
+    momento_registrado = fields.Selection(
+        selection=[
+            ('manual', 'Cálculo Contrato'),
+            ('inicio', 'Al Iniciar Labor'),
+            ('en_jornada', 'Durante la Jornada'),
+            ('fin', 'Al Finalizar Labor'),
+        ],
+        string='Momento',
+        default='manual',
+        required=True,
+    )
+    hora_registro = fields.Float(
+        string='Hora Registro',
+        default=0.0,
+        help='Hora oficial Colombia en la que el conductor registró este ítem en la App.',
+    )
+    hora_registro_str = fields.Char(
+        string='Hora (HH:MM)',
+        compute='_compute_hora_registro_str',
+    )
+    aplica = fields.Selection(
+        selection=[
+            ('aplica', 'Aplica'),
+            ('no_aplica', 'No Aplica'),
+        ],
+        string='Estado',
+        default='aplica',
+        required=True,
+    )
+    cantidad = fields.Float(
+        string='Cant. / Horas / Km',
         compute='_compute_liquidation',
         store=True,
         readonly=False,
-        digits=(6, 2),
+        digits=(10, 2),
     )
-    horas_especiales = fields.Float(
-        string='Horas Especiales',
+    valor_reportado = fields.Monetary(
+        string='Valor Reportado',
+        currency_field='currency_id',
+        default=0.0,
+    )
+    valor_unitario = fields.Monetary(
+        string='Valor Unitario',
         compute='_compute_liquidation',
         store=True,
         readonly=False,
-        digits=(6, 2),
-    )
-    horas_extras = fields.Float(
-        string='Horas Extras',
-        compute='_compute_liquidation',
-        store=True,
-        readonly=False,
-        digits=(6, 2),
-    )
-    km_recorridos = fields.Float(
-        string='Km Recorridos',
-        compute='_compute_liquidation',
-        store=True,
-        readonly=False,
-        digits=(10, 1),
-    )
-    km_excedidos = fields.Float(
-        string='Km Extra (> Tope)',
-        compute='_compute_liquidation',
-        store=True,
-        digits=(10, 1),
-    )
-
-    # Subtotales calculados con la tarifa del contrato
-    valor_base_ordinario = fields.Monetary(
-        string='Base / Horas Ordinarias',
-        compute='_compute_liquidation',
-        store=True,
         currency_field='currency_id',
     )
-    valor_especial = fields.Monetary(
-        string='Valor Horas Especiales',
-        compute='_compute_liquidation',
-        store=True,
-        currency_field='currency_id',
-    )
-    valor_extras = fields.Monetary(
-        string='Valor Horas Extras',
-        compute='_compute_liquidation',
-        store=True,
-        currency_field='currency_id',
-    )
-    valor_peajes = fields.Monetary(
-        string='Peajes',
-        compute='_compute_liquidation',
-        store=True,
-        currency_field='currency_id',
-    )
-    valor_km_extra = fields.Monetary(
-        string='Valor Km Extra',
-        compute='_compute_liquidation',
-        store=True,
-        currency_field='currency_id',
+    detalle_reportado = fields.Char(string='Detalle / Nota')
+    display_portal_summary = fields.Char(
+        string='Resumen Portal',
+        compute='_compute_display_portal_summary',
     )
     subtotal = fields.Monetary(
-        string='Subtotal a Facturar',
+        string='Subtotal',
         compute='_compute_liquidation',
         store=True,
         currency_field='currency_id',
     )
+
+    @api.depends('hora_registro')
+    def _compute_hora_registro_str(self):
+        for rec in self:
+            rec.hora_registro_str = format_float_hhmm(rec.hora_registro) if rec.hora_registro > 0 else '—'
+
+    @api.depends('tarifa_id.portal_input_type', 'aplica', 'valor_reportado', 'detalle_reportado', 'hora_registro_str')
+    def _compute_display_portal_summary(self):
+        for rec in self:
+            in_type = rec.tarifa_id.portal_input_type if rec.tarifa_id else 'aplica_no_aplica'
+            if rec.aplica == 'no_aplica':
+                base = _('No Aplica')
+            elif in_type == 'texto':
+                base = rec.detalle_reportado or '—'
+            elif in_type == 'valor_numerico':
+                base = f'{rec.valor_reportado:,.0f}'
+            elif in_type == 'aplica_y_valor':
+                parts = [_('Aplica')]
+                if rec.valor_reportado:
+                    parts.append(f'${rec.valor_reportado:,.0f}')
+                if rec.detalle_reportado:
+                    parts.append(rec.detalle_reportado)
+                base = ' · '.join(parts)
+            else:
+                base = _('Aplica')
+
+            if rec.hora_registro > 0:
+                rec.display_portal_summary = f'{base} ({rec.hora_registro_str})'
+            else:
+                rec.display_portal_summary = base
 
     @api.depends(
         'tarifa_id',
-        'planilla_id.horas_trabajadas',
+        'tarifa_id.item_role',
+        'tarifa_id.operation_type',
+        'tarifa_id.unit_value',
+        'aplica',
+        'valor_reportado',
         'planilla_id.horas_ordinarias',
         'planilla_id.horas_extras',
         'planilla_id.km_recorridos',
-        'planilla_id.valor_peajes',
         'planilla_id.is_special_trip',
+        'planilla_id.contrato_id.tarifa_ids.item_role',
+        'planilla_id.contrato_id.tarifa_ids.unit_value',
     )
     def _compute_liquidation(self):
-        """Aplica las reglas de gestion.contrato.tarifa sobre las horas, km, peajes y flag de trayecto especial."""
+        """Calcula cantidad, valor unitario y subtotal aplicando el signo (+ Sumar, - Mermar, 0 Informativo)."""
         for line in self:
             p = line.planilla_id
             tarifa = line.tarifa_id
-            if not tarifa or not p:
-                line.horas_ordinarias = 0.0
-                line.horas_especiales = 0.0
-                line.horas_extras = 0.0
-                line.km_recorridos = 0.0
-                line.km_excedidos = 0.0
-                line.valor_base_ordinario = 0.0
-                line.valor_especial = 0.0
-                line.valor_extras = 0.0
-                line.valor_peajes = 0.0
-                line.valor_km_extra = 0.0
+            if not tarifa or not p or line.aplica == 'no_aplica':
+                line.cantidad = 0.0
+                line.valor_unitario = 0.0
                 line.subtotal = 0.0
                 continue
 
-            if p.is_special_trip:
-                ord_hrs = 0.0
-                spec_hrs = p.horas_ordinarias or 0.0
+            role = tarifa.item_role
+            op = tarifa.operation_type or 'sumar'
+            sign = 1.0 if op == 'sumar' else (-1.0 if op == 'mermar' else 0.0)
+            unit = tarifa.unit_value or 0.0
+            qty = 0.0
+
+            if role == 'hora_ordinaria':
+                qty = 0.0 if p.is_special_trip else (p.horas_ordinarias or 0.0)
+            elif role == 'hora_especial':
+                qty = (p.horas_ordinarias or 0.0) if p.is_special_trip else 0.0
+            elif role == 'hora_extra':
+                qty = p.horas_extras or 0.0
+            elif role == 'tarifa_fija':
+                qty = 1.0
+            elif role == 'km_extra':
+                tope = p.contrato_id.get_param_km_threshold() if p.contrato_id else 0.0
+                km_tot = p.km_recorridos or 0.0
+                qty = round(max(0.0, km_tot - tope), 2) if (tope > 0 and km_tot > tope) else 0.0
+            elif role == 'concepto_valor':
+                qty = 1.0
+                unit = line.valor_reportado if (line.valor_reportado and line.valor_reportado > 0) else unit
+            elif role == 'descuento_tiempo':
+                # Descuenta horas en _compute_route_metrics; en la fila mostramos las horas descontadas sin sumar pesos
+                qty = unit
+                unit = 0.0
+                sign = 0.0
             else:
-                ord_hrs = p.horas_ordinarias or 0.0
-                spec_hrs = 0.0
+                qty = 0.0
+                unit = 0.0
+                sign = 0.0
 
-            ext_hrs = p.horas_extras or 0.0
-            total_km = p.km_recorridos or 0.0
-
-            calc = tarifa.compute_trip_liquidation(
-                worked_hours=ord_hrs,
-                special_hours=spec_hrs,
-                extra_hours=ext_hrs,
-                total_km=total_km,
-            )
-
-            peajes = p.valor_peajes if (p.valor_peajes and p.valor_peajes > 0) else calc['toll_amount']
-
-            base_ord = calc['base_amount'] + calc['normal_hours_amount']
-            val_spec = calc['special_hours_amount']
-            val_ext = calc['extra_hours_amount']
-            val_km = calc['extra_km_amount']
-
-            line.horas_ordinarias = ord_hrs
-            line.horas_especiales = spec_hrs
-            line.horas_extras = calc['extra_hours']
-            line.km_recorridos = total_km
-            line.km_excedidos = calc['extra_km']
-            line.valor_base_ordinario = base_ord
-            line.valor_especial = val_spec
-            line.valor_extras = val_ext
-            line.valor_peajes = peajes
-            line.valor_km_extra = val_km
-            line.subtotal = base_ord + val_spec + val_ext + peajes + val_km
+            line.cantidad = qty
+            line.valor_unitario = unit
+            line.subtotal = round(sign * qty * unit, 2)

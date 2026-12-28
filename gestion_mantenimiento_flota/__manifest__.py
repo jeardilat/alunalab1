@@ -1,0 +1,30 @@
+# -*- coding: utf-8 -*-
+{
+    'name': 'Gestión de Mantenimiento de Flota (Res. 315 y 378 de 2013)',
+    'version': '20.0.1.2.0',
+    'summary': 'Control de mantenimiento preventivo bimestral, correctivos con bloqueo de despacho, reparaciones en vía, remisiones RTM, integración SQL con Vencimientos y Ficha Técnica PDF oficial',
+    'category': 'Operations/Fleet',
+    'author': 'Tu Empresa',
+    'depends': [
+        'base',
+        'mail',
+        'fleet',
+        'gestion_vehiculos',
+        'gestion_contactos',
+        'gestion_vencimientos',
+        'gestion_operativa',
+        'gestion_planillas',
+        'fuec',
+    ],
+    'data': [
+        'security/ir.access.csv',
+        'data/ir_sequence_data.xml',
+        'data/mantenimiento_config_data.xml',
+        'report/mantenimiento_ficha_report.xml',
+        'views/mantenimiento_views.xml',
+        'views/integrations_views.xml',
+    ],
+    'installable': True,
+    'application': True,
+    'license': 'LGPL-3',
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="default_gestion_mantenimiento_config" model="gestion.mantenimiento.config">
+            <field name="name">Parámetros de Mantenimiento (Res. 315 / 378 de 2013)</field>
+            <field name="preventive_interval_months">2</field>
+            <field name="alert_days_before">15</field>
+            <field name="enable_km_control" eval="True"/>
+            <field name="preventive_interval_km">5000</field>
+            <field name="alert_km_before">500</field>
+            <field name="block_dispatch_pending_corrective" eval="True"/>
+            <field name="block_dispatch_expired_preventive" eval="True"/>
+            <field name="block_dispatch_missing_preventive" eval="False"/>
+            <field name="block_dispatch_km_exceeded" eval="False"/>
+            <field name="require_engineer_preventive" eval="True"/>
+            <field name="require_real_intervention_lines" eval="True"/>
+        </record>
+    </data>
+</odoo>

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión de Planillas Diarias',
-    'version': '20.0.1.0.0',
-    'summary': 'Registro diario de planillas por conductor con bloqueo por preoperacional, cálculo automático de tarifas por contrato y producción por vehículo',
+    'version': '20.0.1.4.0',
+    'summary': 'Planillas diarias con App PWA multi-ingreso (Inicio, Consumos/Almuerzo en jornada y Cierre), Sumar/Mermar dinámico y cuadro único',
     'category': 'Operations/Fleet',
     'author': 'Tu Empresa',
     'depends': [
