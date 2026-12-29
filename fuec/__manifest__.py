@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión de FUEC',
-    'version': '20.0.1.1.0',
-    'summary': 'Módulo para la gestión, control, emisión PDF, Relevos (Res. 6652/2019) y verificación por QR en Portal de FUEC',
+    'version': '20.0.1.2.0',
+    'summary': 'Módulo para la gestión, control, emisión PDF dinámico 1 hoja, Relevos, Seguridad y Copia al Propietario de FUEC',
     'category': 'Operations/Fleet',
     'author': 'Tu Empresa',
     'depends': [
@@ -18,6 +18,7 @@
         'security/ir.access.csv',
         'data/ir_sequence_data.xml',
         'data/ir_cron_data.xml',
+        'data/fuec_server_actions.xml',
         'report/fuec_report.xml',
         'views/res_company_views.xml',
         'views/res_config_settings_views.xml',
@@ -26,6 +27,7 @@
         'views/fuec_portal_templates.xml',
         'views/fuec_views.xml',
         'views/fuec_relevo_views.xml',
+        'views/fuec_compliance_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

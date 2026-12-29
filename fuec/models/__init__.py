@@ -5,3 +5,4 @@ from . import fuec
 from . import res_config_settings
 from . import contrato_inherit
 from . import fuec_relevo
+from . import fuec_compliance

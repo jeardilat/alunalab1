@@ -71,7 +71,6 @@
         <field name="model">fuec.fuec</field>
         <field name="inherit_id" ref="fuec.view_fuec_fuec_form"/>
         <field name="arch" type="xml">
-            <!-- Botones en el header: Generar Relevo + Botón único Imprimir Relevo + Original -->
             <xpath expr="//header/button[@name='action_print_fuec']" position="after">
                 <button name="action_open_relevo_wizard"
                         string="Generar FUEC de Relevo"
@@ -85,12 +84,10 @@
                         invisible="not replaced_fuec_id and relevo_count == 0"/>
             </xpath>
 
-            <!-- Actualizar statusbar para mostrar estado Relevado -->
             <xpath expr="//header/field[@name='state']" position="attributes">
                 <attribute name="statusbar_visible">draft,active,relevado,expired,cancelled</attribute>
             </xpath>
 
-            <!-- Smart Buttons en button_box -->
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_open_relevos"
                         type="object"
@@ -107,7 +104,6 @@
                         invisible="not replaced_fuec_id"/>
             </xpath>
 
-            <!-- Alertas visuales dentro del sheet -->
             <xpath expr="//div[@name='button_box']" position="after">
                 <widget name="web_ribbon" title="Relevado" bg_color="text-bg-warning" invisible="state != 'relevado'"/>
 
@@ -124,7 +120,6 @@
                 </div>
             </xpath>
 
-            <!-- Nueva pestaña dentro del FUEC para consultar relevos y PDFs guardados -->
             <xpath expr="//notebook" position="inside">
                 <page string="Relevos y PDFs" name="relevo_tab"
                       invisible="not replaced_fuec_id and relevo_count == 0 and state != 'relevado'">
@@ -194,41 +189,9 @@
     </record>
 
     <!-- =================================================================== -->
-    <!-- 4. CONSTANCIA OFICIAL DE RELEVO EN EL REPORTE PDF (QWEB)            -->
-    <!-- =================================================================== -->
-    <template id="report_fuec_document_relevo" inherit_id="fuec.report_fuec_document">
-        <xpath expr="//div[contains(@style, 'font-size: 21px')]" position="after">
-            <t t-if="doc.replaced_fuec_id">
-                <div style="border: 1.5px solid #000000; background-color: #f1f5f9; padding: 6px 8px; margin: 0 0 10px 0; font-size: 9.5px; line-height: 1.35;">
-                    <strong>FUEC DE RELEVO (Arts. 11 y 16 Resolución 6652 de 2019):</strong>
-                    Este extracto releva al FUEC original N° <strong><t t-out="doc.replaced_fuec_id.generated_fuec_number or doc.replaced_fuec_id.name"/></strong>
-                    (Placa original: <strong><t t-out="doc.replaced_fuec_id.vehicle_id.license_plate if doc.replaced_fuec_id.vehicle_id else '—'"/></strong>).
-                    Debe exhibirse en vía junto con el FUEC original.
-                    <t t-if="doc.relevo_reason">
-                        <br/><strong>Motivo:</strong> <t t-out="doc.relevo_reason"/>
-                    </t>
-                </div>
-            </t>
-            <t t-elif="doc.state == 'relevado'">
-                <t t-set="latest_rel" t-value="doc._get_latest_relevo()"/>
-                <div style="border: 1.5px solid #000000; background-color: #fef3c7; padding: 6px 8px; margin: 0 0 10px 0; font-size: 9.5px; line-height: 1.35;">
-                    <strong>FUEC ORIGINAL RELEVADO (Art. 11 Resolución 6652 de 2019):</strong>
-                    Servicio asumido por vehículo de reemplazo mediante el FUEC de Relevo
-                    <t t-if="latest_rel">
-                        N° <strong><t t-out="latest_rel.generated_fuec_number or latest_rel.name"/></strong>
-                        (Placa reemplazo: <strong><t t-out="latest_rel.vehicle_id.license_plate if latest_rel.vehicle_id else '—'"/></strong>).
-                    </t>
-                    Este documento se exhibe únicamente como respaldo del relevo autorizado.
-                </div>
-            </t>
-        </xpath>
-    </template>
-
-    <!-- =================================================================== -->
-    <!-- 5. VERIFICACIÓN DE RELEVO EN EL PORTAL QR PÚBLICO                   -->
+    <!-- 4. VERIFICACIÓN DE RELEVO EN EL PORTAL QR PÚBLICO                   -->
     <!-- =================================================================== -->
     <template id="portal_fuec_page_relevo" inherit_id="fuec.portal_fuec_page">
-        <!-- Estado Relevado en el semáforo del Portal QR -->
         <xpath expr="//div[@t-else]" position="before">
             <div t-elif="fuec.state == 'relevado'"
                  class="alert alert-warning d-flex align-items-start mb-4" role="alert">
@@ -250,7 +213,6 @@
             </div>
         </xpath>
 
-        <!-- Constancia de Relevo cuando se escanea el QR del FUEC de Relevo -->
         <xpath expr="//div[@t-else]" position="after">
             <div t-if="fuec.replaced_fuec_id"
                  class="alert alert-info d-flex align-items-start mb-4" role="alert">

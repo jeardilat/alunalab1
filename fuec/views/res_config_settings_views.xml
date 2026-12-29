@@ -13,7 +13,30 @@
                         <setting id="fuec_resolution_number_setting"
                                  string="Resolución FUEC"
                                  help="Código de resolución habilitante que se cargará automáticamente al crear cada FUEC.">
-                            <field name="fuec_resolution_number" placeholder="Ej. 3050001"/>
+                            <field name="fuec_resolution_number" placeholder="Ej. 473004911"/>
+                        </setting>
+                        <setting id="fuec_auto_send_owner_copy_setting"
+                                 string="Copia Automática al Propietario"
+                                 help="Al pulsar Activar en un FUEC, envía automáticamente copia del PDF al correo del propietario del vehículo.">
+                            <field name="fuec_auto_send_owner_copy"/>
+                        </setting>
+                        <setting id="fuec_gov_logos_banner_setting"
+                                 string="Banner Logos Institucionales (Imagen Única)"
+                                 help="Sube aquí la imagen horizontal con los 3 logos (Colombia Potencia de la Vida, MinTransporte y SuperTransporte) para mostrarla centrada al lado del logo de tu empresa.">
+                            <field name="fuec_gov_logos_banner" widget="image" class="oe_avatar"/>
+                        </setting>
+                    </block>
+
+                    <block title="Seguridad a Ocupantes y Emergencias (PDF y Portal QR)" name="fuec_safety_setting_container">
+                        <setting id="fuec_emergency_lines_setting"
+                                 string="Líneas de Emergencia y Atención"
+                                 help="Teléfonos de emergencia que se imprimen en el PDF y en el Portal QR del FUEC.">
+                            <field name="fuec_emergency_lines" placeholder="Ej. Emergencias: 123 | Policía Carreteras: #767"/>
+                        </setting>
+                        <setting id="fuec_safety_recommendations_setting"
+                                 string="Recomendaciones de Seguridad"
+                                 help="Protocolo y recomendaciones de seguridad vial para los pasajeros (Art. 11 Res. 315/2013).">
+                            <field name="fuec_safety_recommendations" placeholder="Ej. Use el cinturón de seguridad en todo momento..."/>
                         </setting>
                     </block>
                 </app>

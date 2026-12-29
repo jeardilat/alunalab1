@@ -56,11 +56,11 @@ class FuecRelevoInherit(models.Model):
     )
     relevo_count = fields.Integer(
         string='Relevos',
-        compute='_compute_relevo_info',
+        compute='_compute_relevo_count',
     )
     is_relevo = fields.Boolean(
         string='Es FUEC de Relevo',
-        compute='_compute_relevo_info',
+        compute='_compute_is_relevo',
         store=True,
     )
     relevo_reason = fields.Text(
@@ -84,10 +84,14 @@ class FuecRelevoInherit(models.Model):
         readonly=True,
     )
 
-    @api.depends('replaced_fuec_id', 'relevo_ids')
-    def _compute_relevo_info(self):
+    @api.depends('replaced_fuec_id')
+    def _compute_is_relevo(self):
         for rec in self:
             rec.is_relevo = bool(rec.replaced_fuec_id)
+
+    @api.depends('relevo_ids')
+    def _compute_relevo_count(self):
+        for rec in self:
             rec.relevo_count = len(rec.relevo_ids)
 
     # -------------------------------------------------------------------------
@@ -124,11 +128,8 @@ class FuecRelevoInherit(models.Model):
     def _post_pdf_attachments_to_chatter(self, files_list, body_html, link_in_relevo_tab=False):
         """
         Guarda uno o varios PDFs usando message_post(attachments=[(nombre, bytes)]).
-        Delega la creación de ir.attachment al motor nativo de mail.thread (evitando
-        incompatibilidades de datas/raw en Odoo 20), dejando el PDF visible en:
-        1) El ícono del clip (Adjuntos) del FUEC.
-        2) Una nota directa en el historial del Chatter.
-        3) La pestaña Relevos y PDFs (cuando link_in_relevo_tab=True).
+        Delega la creación de ir.attachment al motor nativo de mail.thread (compatible con
+        Odoo 19 y Odoo 20), dejando el PDF visible en el clip, en el Chatter y en la pestaña Relevos.
         """
         self.ensure_one()
         Attachment = self.env['ir.attachment'].sudo()

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- =================================================================== -->
-    <!-- 1. FORMATO DE PAPEL CARTA COMPACTO (1 PÁGINA VERTICAL)              -->
+    <!-- 1. FORMATO DE PAPEL TAMAÑO CARTA (1 PÁGINA VERTICAL EXACTA)         -->
     <!-- =================================================================== -->
     <record id="paperformat_fuec_letter" model="report.paperformat">
         <field name="name">FUEC - Carta (1 Página)</field>
         <field name="default" eval="False"/>
         <field name="format">Letter</field>
         <field name="orientation">Portrait</field>
-        <field name="margin_top">8</field>
-        <field name="margin_bottom">8</field>
-        <field name="margin_left">10</field>
-        <field name="margin_right">10</field>
+        <field name="margin_top">5</field>
+        <field name="margin_bottom">5</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
         <field name="header_line" eval="False"/>
         <field name="header_spacing">0</field>
         <field name="dpi">96</field>
@@ -32,7 +32,7 @@
     </record>
 
     <!-- =================================================================== -->
-    <!-- 3. PLANTILLA QWEB DEL DOCUMENTO FUEC (FORMATO OFICIAL)              -->
+    <!-- 3. PLANTILLA QWEB DEL FUEC (1 HOJA CARTA EXACTA, TEXTOS ALINEADOS)  -->
     <!-- =================================================================== -->
     <template id="report_fuec_document">
         <t t-call="web.html_container">
@@ -40,203 +40,253 @@
                 <t t-call="web.basic_layout">
                     <t t-set="company" t-value="doc.company_id or env.company"/>
                     <t t-set="qr_uri" t-value="doc._get_fuec_qr_data_uri()"/>
-                    <t t-set="has_gov_logos"
+                    <t t-set="m" t-value="doc._get_pdf_layout_metrics()"/>
+                    <t t-set="cc" t-value="doc._get_clean_company_contact()"/>
+                    <t t-set="page_break_mode" t-value="'auto' if doc_last else 'always'"/>
+                    <t t-set="has_banner" t-value="bool(company.fuec_gov_logos_banner)"/>
+                    <t t-set="has_individual_gov"
                        t-value="company.fuec_logo_gobierno or company.fuec_logo_mintransporte or company.fuec_logo_supertransporte"/>
+                    <t t-set="has_any_logo" t-value="company.logo or has_banner or has_individual_gov"/>
+                    <t t-set="has_safety"
+                       t-value="company.fuec_safety_recommendations or company.fuec_emergency_lines"/>
 
-                    <div class="page" style="font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; font-size: 10.5px; color: #000000;">
+                    <!-- Limpia márgenes extra del layout y bordes grises heredados de Bootstrap -->
+                    <style>
+                        .article, .o_report_layout_standard {
+                            margin: 0 !important;
+                            padding: 0 !important;
+                        }
+                        table.fuec-clean, table.fuec-clean tbody, table.fuec-clean tr, table.fuec-clean td {
+                            border: 0 none !important;
+                            background-color: transparent !important;
+                        }
+                    </style>
 
-                        <!-- 1. TÍTULO SUPERIOR -->
-                        <div style="text-align: center; font-weight: bold; font-size: 11px; margin-bottom: 10px; letter-spacing: 0.2px;">
+                    <!-- page-break-inside: avoid garantiza que jamás divida un FUEC en 2 hojas -->
+                    <div class="page"
+                         t-attf-style="font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; color: #000000; width: 100%; box-sizing: border-box; font-size: {{ m['base_font'] }}; page-break-inside: avoid; break-inside: avoid; page-break-after: {{ page_break_mode }};">
+
+                        <!-- 1. ENCABEZADO DE LOGOS CENTRADOS: LOGO EMPRESA + BANNER INSTITUCIONAL AL LADO -->
+                        <div t-if="has_any_logo" t-attf-style="width: 100%; text-align: center; margin-bottom: {{ m['section_gap'] }};">
+                            <table class="fuec-clean" style="margin: 0 auto; border-collapse: collapse;">
+                                <tbody>
+                                    <tr>
+                                        <td t-if="company.logo" style="text-align: center; vertical-align: middle; padding: 2px 14px;">
+                                            <img t-att-src="image_data_uri(company.logo)"
+                                                 t-attf-style="max-height: {{ m['company_logo_h'] }}; max-width: 170px; object-fit: contain;"
+                                                 alt="Logo Empresa"/>
+                                        </td>
+                                        <!-- Imagen única con los 3 logos institucionales -->
+                                        <td t-if="has_banner" style="text-align: center; vertical-align: middle; padding: 2px 14px;">
+                                            <img t-att-src="image_data_uri(company.fuec_gov_logos_banner)"
+                                                 t-attf-style="max-height: {{ m['gov_banner_h'] }}; max-width: 680px; object-fit: contain;"
+                                                 alt="Colombia Potencia de la Vida - MinTransporte - SuperTransporte"/>
+                                        </td>
+                                        <!-- Respaldo: si no se subió banner único pero sí los 3 logos individuales -->
+                                        <t t-elif="has_individual_gov">
+                                            <td t-if="company.fuec_logo_gobierno" style="text-align: center; vertical-align: middle; padding: 2px 10px;">
+                                                <img t-att-src="image_data_uri(company.fuec_logo_gobierno)"
+                                                     t-attf-style="max-height: {{ m['gov_banner_h'] }}; max-width: 210px; object-fit: contain;"
+                                                     alt="Colombia Potencia de la Vida"/>
+                                            </td>
+                                            <td t-if="company.fuec_logo_mintransporte" style="text-align: center; vertical-align: middle; padding: 2px 10px;">
+                                                <img t-att-src="image_data_uri(company.fuec_logo_mintransporte)"
+                                                     t-attf-style="max-height: {{ m['gov_banner_h'] }}; max-width: 210px; object-fit: contain;"
+                                                     alt="Ministerio de Transporte"/>
+                                            </td>
+                                            <td t-if="company.fuec_logo_supertransporte" style="text-align: center; vertical-align: middle; padding: 2px 10px;">
+                                                <img t-att-src="image_data_uri(company.fuec_logo_supertransporte)"
+                                                     t-attf-style="max-height: {{ m['gov_banner_h'] }}; max-width: 210px; object-fit: contain;"
+                                                     alt="Vigilado SuperTransporte"/>
+                                            </td>
+                                        </t>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 2. TÍTULO, SUBTÍTULO OFICIAL Y NÚMERO FUEC -->
+                        <div t-attf-style="text-align: center; font-weight: bold; font-size: {{ m['title_font'] }}; margin-bottom: 4px; letter-spacing: 0.25px;">
                             FICHA TÉCNICA DEL FORMATO ÚNICO DE EXTRACTO DEL CONTRATO - FUEC
                         </div>
 
-                        <!-- 2. LOGOS INSTITUCIONALES (SIN LOGO DE LA EMPRESA) -->
-                        <table t-if="has_gov_logos" style="width: 100%; border-collapse: collapse; border: none; margin-bottom: 8px;">
-                            <tbody>
-                                <tr>
-                                    <td style="width: 33.3%; text-align: center; vertical-align: middle; padding: 2px 6px; border: none;">
-                                        <img t-if="company.fuec_logo_gobierno"
-                                             t-att-src="image_data_uri(company.fuec_logo_gobierno)"
-                                             style="max-height: 48px; max-width: 170px; object-fit: contain;"
-                                             alt="Gobierno de Colombia"/>
-                                    </td>
-                                    <td style="width: 33.3%; text-align: center; vertical-align: middle; padding: 2px 6px; border: none;">
-                                        <img t-if="company.fuec_logo_mintransporte"
-                                             t-att-src="image_data_uri(company.fuec_logo_mintransporte)"
-                                             style="max-height: 48px; max-width: 170px; object-fit: contain;"
-                                             alt="Ministerio de Transporte"/>
-                                    </td>
-                                    <td style="width: 33.3%; text-align: center; vertical-align: middle; padding: 2px 6px; border: none;">
-                                        <img t-if="company.fuec_logo_supertransporte"
-                                             t-att-src="image_data_uri(company.fuec_logo_supertransporte)"
-                                             style="max-height: 48px; max-width: 170px; object-fit: contain;"
-                                             alt="Vigilado SuperTransporte"/>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-
-                        <!-- 3. SUBTÍTULO OFICIAL Y NÚMERO FUEC GRANDE CENTRADO -->
-                        <div style="text-align: center; font-weight: bold; font-size: 10.5px; line-height: 1.35; margin-top: 4px;">
+                        <div t-attf-style="text-align: center; font-weight: bold; font-size: {{ m['sub_font'] }}; line-height: 1.28;">
                             FORMATO ÚNICO DE EXTRACTO DEL CONTRATO DEL SERVICIO PÚBLICO DE TRANSPORTE TERRESTRE<br/>
                             AUTOMOTOR ESPECIAL
                         </div>
 
-                        <div style="text-align: center; font-weight: bold; font-size: 21px; margin: 10px 0 14px 0; letter-spacing: 0.5px;">
+                        <div id="fuec_number_heading"
+                             t-attf-style="text-align: center; font-weight: bold; font-size: {{ m['num_font'] }}; margin: {{ m['section_gap'] }} 0 {{ m['section_gap'] }} 0; letter-spacing: 0.45px;">
                             N°: <span t-out="doc.generated_fuec_number or doc.name"/>
                         </div>
 
-                        <!-- 4. DATOS DE LA EMPRESA Y CONTRATO (BLOQUE LIMPIO SIN BORDES) -->
-                        <table style="width: 100%; border-collapse: collapse; border: none; margin-bottom: 12px; font-size: 10px; line-height: 1.35;">
+                        <!-- 3. CONSTANCIA OFICIAL DE RELEVO (FLUJO INLINE LIMPIO SIN SALTOS DE BLOQUE) -->
+                        <t t-if="doc.replaced_fuec_id">
+                            <div t-attf-style="border: 1.5px solid #000000; background-color: #f1f5f9; padding: {{ m['relevo_pad'] }}; margin: 0 0 {{ m['section_gap'] }} 0; font-size: {{ m['relevo_font'] }}; line-height: 1.3; max-height: {{ m['relevo_max_h'] }}; overflow: hidden; text-align: left;">
+                                <strong>FUEC DE RELEVO (Arts. 11 y 16 Res. 6652/2019):</strong><t t-out="' '"/>Releva al FUEC original N°<t t-out="' '"/><strong><t t-out="doc.replaced_fuec_id.generated_fuec_number or doc.replaced_fuec_id.name"/></strong><t t-out="' '"/>(Placa:<t t-out="' '"/><strong><t t-out="doc.replaced_fuec_id.vehicle_id.license_plate if doc.replaced_fuec_id.vehicle_id else '—'"/></strong>). Exhibir en vía junto con el original.<t t-if="doc.relevo_reason"><t t-out="' '"/><strong>Motivo:</strong><t t-out="' '"/><t t-out="doc.relevo_reason"/></t>
+                            </div>
+                        </t>
+                        <t t-elif="doc.state == 'relevado'">
+                            <t t-set="latest_rel" t-value="doc._get_latest_relevo()"/>
+                            <div t-attf-style="border: 1.5px solid #000000; background-color: #fef3c7; padding: {{ m['relevo_pad'] }}; margin: 0 0 {{ m['section_gap'] }} 0; font-size: {{ m['relevo_font'] }}; line-height: 1.3; max-height: {{ m['relevo_max_h'] }}; overflow: hidden; text-align: left;">
+                                <strong>FUEC ORIGINAL RELEVADO (Art. 11 Res. 6652/2019):</strong><t t-out="' '"/>Servicio asumido por vehículo de reemplazo mediante FUEC de Relevo<t t-if="latest_rel"><t t-out="' '"/>N°<t t-out="' '"/><strong><t t-out="latest_rel.generated_fuec_number or latest_rel.name"/></strong><t t-out="' '"/>(Placa:<t t-out="' '"/><strong><t t-out="latest_rel.vehicle_id.license_plate if latest_rel.vehicle_id else '—'"/></strong>).</t><t t-out="' '"/>Respaldo oficial del relevo autorizado.
+                            </div>
+                        </t>
+
+                        <!-- 4. INFORMACIÓN PRINCIPAL Y RECORRIDO -->
+                        <table class="fuec-clean"
+                               t-attf-style="width: 100%; border-collapse: collapse; margin-bottom: {{ m['section_gap'] }}; font-size: {{ m['info_font'] }}; line-height: 1.3;">
                             <tbody>
                                 <tr>
-                                    <td style="width: 35%; padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                    <td t-attf-style="width: 35%; padding: {{ m['info_pad'] }}; font-weight: bold; vertical-align: top;">
                                         RAZÓN SOCIAL DE LA EMPRESA DE TRANSPORTE ESPECIAL:
                                     </td>
-                                    <td style="width: 65%; padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
+                                    <td t-attf-style="width: 65%; padding: {{ m['info_val_pad'] }}; vertical-align: top; text-transform: uppercase;">
                                         <span t-out="company.name or ''"/>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_pad'] }}; font-weight: bold; vertical-align: top;">
                                         NIT:
                                     </td>
-                                    <td style="padding: 2px 0; vertical-align: top; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_val_pad'] }}; vertical-align: top;">
                                         <span t-out="company.vat or ''"/>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_pad'] }}; font-weight: bold; vertical-align: top;">
                                         CONTRATO N°:
                                     </td>
-                                    <td style="padding: 2px 0; vertical-align: top; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_val_pad'] }}; vertical-align: top;">
                                         <span t-out="doc.contract_number or ''"/>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_pad'] }}; font-weight: bold; vertical-align: top;">
                                         CONTRATANTE:
                                     </td>
-                                    <td style="padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_val_pad'] }}; vertical-align: top; text-transform: uppercase;">
                                         <span t-out="doc.partner_id.name or ''"/>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_pad'] }}; font-weight: bold; vertical-align: top;">
                                         NIT/CC:
                                     </td>
-                                    <td style="padding: 2px 0; vertical-align: top; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_val_pad'] }}; vertical-align: top;">
                                         <span t-out="doc.partner_id.vat or ''"/>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_pad'] }}; font-weight: bold; vertical-align: top;">
                                         OBJETO CONTRATO:
                                     </td>
-                                    <td style="padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_val_pad'] }}; vertical-align: top; text-transform: uppercase;">
                                         <span t-if="doc.contract_type_id" t-out="doc.contract_type_id.name"/>
                                         <span t-if="doc.contrato_id"> - <span t-out="doc.contrato_id.name"/></span>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_pad'] }}; font-weight: bold; vertical-align: top;">
                                         ORIGEN-DESTINO:
                                     </td>
-                                    <td style="padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
-                                        <span t-out="doc.origin_destination or ''"/>
+                                    <td t-attf-style="padding: {{ m['info_val_pad'] }}; vertical-align: top; text-transform: uppercase;">
+                                        <div t-attf-style="font-size: {{ m['route_font'] }}; line-height: 1.32; max-height: {{ m['route_max_h'] }}; overflow: hidden; word-wrap: break-word; text-align: left;">
+                                            <span t-out="doc.origin_destination or ''"/>
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 2px 6px 2px 0; font-weight: bold; vertical-align: top; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_pad'] }}; font-weight: bold; vertical-align: top;">
                                         CONVENIO DE COLABORACIÓN:
                                     </td>
-                                    <td style="padding: 2px 0; vertical-align: top; text-transform: uppercase; border: none;">
+                                    <td t-attf-style="padding: {{ m['info_val_pad'] }}; vertical-align: top; text-transform: uppercase;">
                                         <span t-out="doc.collaboration_partner_id.name if doc.collaboration_partner_id else 'NO APLICA'"/>
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
 
-                        <!-- 5. RECUADRO PRINCIPAL UNIFICADO CON BORDES REDONDEADOS -->
-                        <div style="border: 2px solid #000000; border-radius: 6px; overflow: hidden;">
+                        <!-- 5. RECUADRO PRINCIPAL UNIFICADO (NO SE DIVIDE ENTRE HOJAS) -->
+                        <div style="border: 2px solid #000000; border-radius: 6px; overflow: hidden; box-sizing: border-box; page-break-inside: avoid; break-inside: avoid;">
 
                             <!-- 5.1 VIGENCIA -->
-                            <table style="width: 100%; border-collapse: collapse; font-size: 9.5px;">
+                            <table t-attf-style="width: 100%; border-collapse: collapse; font-size: {{ m['table_font'] }};">
                                 <tbody>
-                                    <tr style="text-align: center; font-weight: bold; font-size: 10.5px;">
-                                        <td style="width: 26%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">VIGENCIA</td>
-                                        <td style="width: 24%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">DÍA</td>
-                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">MES</td>
-                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000;">AÑO</td>
+                                    <tr style="text-align: center; font-weight: bold;">
+                                        <td t-attf-style="width: 26%; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">VIGENCIA</td>
+                                        <td t-attf-style="width: 24%; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">DÍA</td>
+                                        <td t-attf-style="width: 25%; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">MES</td>
+                                        <td t-attf-style="width: 25%; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000;">AÑO</td>
                                     </tr>
                                     <tr>
-                                        <td style="padding: 5px 6px; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             FECHA INICIAL
                                         </td>
-                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
-                                            <strong>DÍA:</strong> <span t-out="doc.exp_day or ''"/>
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <strong>DÍA:</strong><t t-out="' '"/><span t-out="doc.exp_day or ''"/>
                                         </td>
-                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
-                                            <strong>MES:</strong> <span t-out="doc.exp_month or ''"/>
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <strong>MES:</strong><t t-out="' '"/><span t-out="doc.exp_month or ''"/>
                                         </td>
-                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000;">
-                                            <strong>AÑO:</strong> <span t-out="doc.exp_year or ''"/>
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000;">
+                                            <strong>AÑO:</strong><t t-out="' '"/><span t-out="doc.exp_year or ''"/>
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td style="padding: 5px 6px; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             FECHA VENCIMIENTO
                                         </td>
-                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
-                                            <strong>DÍA:</strong> <span t-out="doc.ven_day or ''"/>
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <strong>DÍA:</strong><t t-out="' '"/><span t-out="doc.ven_day or ''"/>
                                         </td>
-                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
-                                            <strong>MES:</strong> <span t-out="doc.ven_month or ''"/>
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <strong>MES:</strong><t t-out="' '"/><span t-out="doc.ven_month or ''"/>
                                         </td>
-                                        <td style="padding: 5px 6px; border-bottom: 1px solid #000;">
-                                            <strong>AÑO:</strong> <span t-out="doc.ven_year or ''"/>
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000;">
+                                            <strong>AÑO:</strong><t t-out="' '"/><span t-out="doc.ven_year or ''"/>
                                         </td>
                                     </tr>
                                 </tbody>
                             </table>
 
                             <!-- 5.2 CARACTERÍSTICAS DEL VEHÍCULO -->
-                            <div style="text-align: center; font-weight: bold; font-size: 10.5px; padding: 6px; border-bottom: 1px solid #000;">
+                            <div t-attf-style="text-align: center; font-weight: bold; font-size: {{ m['table_font'] }}; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000;">
                                 CARACTERÍSTICAS DEL VEHÍCULO
                             </div>
 
-                            <table style="width: 100%; border-collapse: collapse; font-size: 9.5px;">
+                            <table t-attf-style="width: 100%; border-collapse: collapse; font-size: {{ m['table_font'] }};">
                                 <tbody>
-                                    <tr style="text-align: center; font-weight: bold; font-size: 10px;">
-                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">PLACA</td>
-                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">MODELO</td>
-                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">MARCA</td>
-                                        <td style="width: 25%; padding: 5px 6px; border-bottom: 1px solid #000;">CLASE</td>
+                                    <tr style="text-align: center; font-weight: bold;">
+                                        <td t-attf-style="width: 25%; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">PLACA</td>
+                                        <td t-attf-style="width: 25%; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">MODELO</td>
+                                        <td t-attf-style="width: 25%; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">MARCA</td>
+                                        <td t-attf-style="width: 25%; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000;">CLASE</td>
                                     </tr>
-                                    <tr style="text-transform: uppercase;">
-                                        <td style="padding: 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                    <tr style="text-transform: uppercase; text-align: center;">
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.license_plate or ''"/>
                                         </td>
-                                        <td style="padding: 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.vehicle_id.model_year or ''"/>
                                         </td>
-                                        <td style="padding: 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.vehicle_id.model_id.brand_id.name or doc.vehicle_id.model_id.name or ''"/>
                                         </td>
-                                        <td style="padding: 6px; border-bottom: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000;">
                                             <span t-out="doc.expediente_id.vehicle_class_id.name or ''"/>
                                         </td>
                                     </tr>
                                     <tr style="background-color: #f2f2f2; text-align: center;">
-                                        <td colspan="2" style="width: 50%; padding: 6px; border-bottom: 1px solid #000; border-right: 1px solid #000;">
-                                            <div style="font-weight: bold; font-size: 9.5px;">NUMERO INTERNO</div>
-                                            <div style="margin-top: 3px; font-size: 10px;">
+                                        <td colspan="2" t-attf-style="width: 50%; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                            <div style="font-weight: bold;">NUMERO INTERNO</div>
+                                            <div style="margin-top: 2px;">
                                                 <span t-out="doc.internal_number or ''"/>
                                             </div>
                                         </td>
-                                        <td colspan="2" style="width: 50%; padding: 6px; border-bottom: 1px solid #000;">
-                                            <div style="font-weight: bold; font-size: 9.5px;">NUMERO TARJETA DE OPERACION</div>
-                                            <div style="margin-top: 3px; font-size: 10px;">
+                                        <td colspan="2" t-attf-style="width: 50%; padding: {{ m['cell_pad'] }}; border-bottom: 1px solid #000;">
+                                            <div style="font-weight: bold;">NUMERO TARJETA DE OPERACION</div>
+                                            <div style="margin-top: 2px;">
                                                 <span t-out="doc.operation_card or ''"/>
                                             </div>
                                         </td>
@@ -244,47 +294,47 @@
                                 </tbody>
                             </table>
 
-                            <!-- 5.3 DATOS DE CONDUCTORES (SOLO CONDUCTOR 1 Y CONDUCTOR 2) -->
-                            <table style="width: 100%; border-collapse: collapse; font-size: 9px;">
+                            <!-- 5.3 DATOS DE CONDUCTORES -->
+                            <table t-attf-style="width: 100%; border-collapse: collapse; font-size: {{ m['driver_font'] }};">
                                 <tbody>
-                                    <tr style="text-align: center; font-weight: bold; font-size: 10px;">
-                                        <td style="width: 16%; padding: 5px 4px; border-bottom: 1px solid #000; border-right: 1px solid #000;">DATOS</td>
-                                        <td style="width: 34%; padding: 5px 4px; border-bottom: 1px solid #000; border-right: 1px solid #000;">NOMBRES Y APELLIDOS</td>
-                                        <td style="width: 16%; padding: 5px 4px; border-bottom: 1px solid #000; border-right: 1px solid #000;">N° CÉDULA</td>
-                                        <td style="width: 17%; padding: 5px 4px; border-bottom: 1px solid #000; border-right: 1px solid #000;">N° LICENCIA</td>
-                                        <td style="width: 17%; padding: 5px 4px; border-bottom: 1px solid #000;">VIGENCIA</td>
+                                    <tr style="text-align: center; font-weight: bold;">
+                                        <td t-attf-style="width: 16%; padding: {{ m['driver_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">DATOS</td>
+                                        <td t-attf-style="width: 34%; padding: {{ m['driver_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">NOMBRES Y APELLIDOS</td>
+                                        <td t-attf-style="width: 16%; padding: {{ m['driver_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">N° CÉDULA</td>
+                                        <td t-attf-style="width: 17%; padding: {{ m['driver_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000;">N° LICENCIA</td>
+                                        <td t-attf-style="width: 17%; padding: {{ m['driver_pad'] }}; border-bottom: 1px solid #000;">VIGENCIA</td>
                                     </tr>
                                     <tr style="text-transform: uppercase;">
-                                        <td style="padding: 6px 5px; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['driver_pad'] }}; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             DATOS DEL<br/>CONDUCTOR 1
                                         </td>
-                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.driver_1_id.name or ''"/>
                                         </td>
-                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.driver_1_id.vat or ''"/>
                                         </td>
-                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.expediente_id.driver_1_license_number or ''"/>
                                         </td>
-                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 1px solid #000;">
                                             <span t-out="doc.expediente_id.driver_1_license_expiration.strftime('%d-%m-%Y') if doc.expediente_id.driver_1_license_expiration else ''"/>
                                         </td>
                                     </tr>
                                     <tr style="text-transform: uppercase;">
-                                        <td style="padding: 6px 5px; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['driver_pad'] }}; font-weight: bold; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             DATOS DEL<br/>CONDUCTOR 2
                                         </td>
-                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.driver_2_id.name or ''"/>
                                         </td>
-                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.driver_2_id.vat or ''"/>
                                         </td>
-                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 1px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.expediente_id.driver_2_license_number or ''"/>
                                         </td>
-                                        <td style="padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid #000;">
+                                        <td t-attf-style="padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 1px solid #000;">
                                             <span t-out="doc.expediente_id.driver_2_license_expiration.strftime('%d-%m-%Y') if doc.expediente_id.driver_2_license_expiration else ''"/>
                                         </td>
                                     </tr>
@@ -292,22 +342,22 @@
                             </table>
 
                             <!-- 5.4 RESPONSABLE DEL CONTRATANTE -->
-                            <table style="width: 100%; border-collapse: collapse; font-size: 9px;">
+                            <table t-attf-style="width: 100%; border-collapse: collapse; font-size: {{ m['driver_font'] }};">
                                 <tbody>
                                     <tr style="text-transform: uppercase;">
-                                        <td style="width: 16%; padding: 6px 5px; font-weight: bold; border-bottom: 2px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="width: 16%; padding: {{ m['driver_pad'] }}; font-weight: bold; border-bottom: 2px solid #000; border-right: 1px solid #000;">
                                             RESPONSABLE<br/>DEL<br/>CONTRATANTE
                                         </td>
-                                        <td style="width: 27%; padding: 6px 5px; vertical-align: middle; border-bottom: 2px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="width: 27%; padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 2px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.partner_id.name or ''"/>
                                         </td>
-                                        <td style="width: 15%; padding: 6px 5px; vertical-align: middle; border-bottom: 2px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="width: 15%; padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 2px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.partner_id.vat or ''"/>
                                         </td>
-                                        <td style="width: 13%; padding: 6px 5px; vertical-align: middle; border-bottom: 2px solid #000; border-right: 1px solid #000;">
+                                        <td t-attf-style="width: 13%; padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 2px solid #000; border-right: 1px solid #000;">
                                             <span t-out="doc.partner_id.phone or ''"/>
                                         </td>
-                                        <td style="width: 29%; padding: 6px 5px; vertical-align: middle; border-bottom: 2px solid #000;">
+                                        <td t-attf-style="width: 29%; padding: {{ m['driver_pad'] }}; vertical-align: middle; border-bottom: 2px solid #000;">
                                             <span t-out="doc.partner_id.street or ''"/>
                                             <span t-if="doc.partner_id.city">, <span t-out="doc.partner_id.city"/></span>
                                             <span t-if="doc.partner_id.state_id">, <span t-out="doc.partner_id.state_id.name"/></span>
@@ -317,44 +367,43 @@
                                 </tbody>
                             </table>
 
-                            <!-- 5.5 PIE DE PÁGINA: CONTACTO EMPRESA + CÓDIGO QR + FIRMA Y NIT -->
-                            <table style="width: 100%; border-collapse: collapse;">
+                            <!-- 5.5 PIE DE PÁGINA: CONTACTO EMPRESA LIMPIO + CÓDIGO QR + FIRMA Y NIT -->
+                            <table t-attf-style="width: 100%; border-collapse: collapse; height: {{ m['footer_h'] }};">
                                 <tbody>
                                     <tr>
-                                        <td style="width: 50%; text-align: center; vertical-align: middle; padding: 14px 10px; border-bottom: 1px solid #000; border-right: 1px solid #000; line-height: 1.6;">
-                                            <div t-if="company.email" style="color: #008080; font-size: 11px;">
-                                                <span t-out="company.email"/>
+                                        <td t-attf-style="width: 50%; text-align: center; vertical-align: middle; padding: {{ m['footer_pad'] }}; border-bottom: 1px solid #000; border-right: 1px solid #000; line-height: 1.55;">
+                                            <div t-if="cc['email']" t-attf-style="color: #008080; font-size: {{ m['base_font'] }}; font-weight: bold;">
+                                                <span t-out="cc['email']"/>
                                             </div>
-                                            <div t-if="company.street" style="font-size: 11px; text-transform: uppercase;">
-                                                <span t-out="company.street"/>
-                                                <span t-if="company.city"> - <span t-out="company.city"/></span>
+                                            <div t-if="cc['address']" t-attf-style="font-size: {{ m['base_font'] }}; text-transform: uppercase;">
+                                                <span t-out="cc['address']"/>
                                             </div>
-                                            <div t-if="company.phone" style="font-size: 11px;">
-                                                <span t-out="company.phone"/>
+                                            <div t-if="cc['phone']" t-attf-style="font-size: {{ m['base_font'] }};">
+                                                <span t-out="cc['phone']"/>
                                             </div>
                                         </td>
-                                        <td style="width: 50%; vertical-align: middle; padding: 8px 10px; border-bottom: 1px solid #000;">
-                                            <table style="width: 100%; border-collapse: collapse; border: none;">
+                                        <td t-attf-style="width: 50%; vertical-align: middle; padding: {{ m['footer_pad'] }}; border-bottom: 1px solid #000;">
+                                            <table class="fuec-clean" style="width: 100%; border-collapse: collapse;">
                                                 <tbody>
                                                     <tr>
-                                                        <td style="width: 44%; text-align: center; vertical-align: middle; border: none; padding: 2px;">
+                                                        <td style="width: 44%; text-align: center; vertical-align: middle; padding: 2px;">
                                                             <img t-if="qr_uri"
                                                                  t-att-src="qr_uri"
-                                                                 style="width: 92px; height: 92px;"
+                                                                 t-attf-style="width: {{ m['qr_size'] }}; height: {{ m['qr_size'] }};"
                                                                  alt="Código QR FUEC"/>
                                                         </td>
-                                                        <td style="width: 56%; text-align: center; vertical-align: middle; border: none; padding: 2px;">
-                                                            <div style="font-weight: bold; font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px;">
+                                                        <td style="width: 56%; text-align: center; vertical-align: middle; padding: 2px;">
+                                                            <div t-attf-style="font-weight: bold; font-size: {{ m['title_font'] }}; text-transform: uppercase; letter-spacing: 0.25px;">
                                                                 <span t-out="company.name or ''"/>
                                                             </div>
-                                                            <div style="min-height: 44px; display: block; margin: 2px 0;">
+                                                            <div t-attf-style="min-height: {{ m['sig_h'] }}; display: block; margin: 2px 0;">
                                                                 <img t-if="company.fuec_legal_signature"
                                                                      t-att-src="image_data_uri(company.fuec_legal_signature)"
-                                                                     style="max-height: 46px; max-width: 145px; object-fit: contain;"
+                                                                     t-attf-style="max-height: {{ m['sig_h'] }}; max-width: 150px; object-fit: contain;"
                                                                      alt="Firma Representante Legal"/>
                                                             </div>
                                                             <div style="border-top: 1px solid #000; width: 88%; margin: 2px auto 3px auto;"/>
-                                                            <div style="font-size: 10px; font-weight: bold;">
+                                                            <div t-attf-style="font-size: {{ m['table_font'] }}; font-weight: bold;">
                                                                 <span t-out="company.vat or ''"/>
                                                             </div>
                                                         </td>
@@ -366,9 +415,20 @@
                                 </tbody>
                             </table>
 
-                            <!-- 5.6 NOTA LEGAL LEY 527 DE 1999 -->
-                            <div style="padding: 5px 8px; font-size: 7.5px; line-height: 1.3; text-align: justify;">
-                                "La impresión en soporte caratular (papel) de este documento producido por medios electrónicos es cumplimiento de la ley 527 de 1999 que se encuentra en formato electrónico firmado digitalmente, cuya representación digital goza de autenticidad, integridad y no repudio. Para verificación comunicarse al <span t-out="company.phone or ''"/>"
+                            <!-- 5.6 SEGURIDAD A OCUPANTES Y EMERGENCIAS (TEXTO CORRIDO LIMPIO SIN SALTOS) -->
+                            <div t-if="has_safety"
+                                 t-attf-style="background-color: #f8fafc; padding: {{ m['safety_pad'] }}; border-bottom: 1px solid #000; font-size: {{ m['safety_font'] }}; line-height: 1.3; max-height: {{ m['safety_max_h'] }}; overflow: hidden; text-align: left;">
+                                <div t-if="company.fuec_safety_recommendations">
+                                    <strong>RECOMENDACIONES DE SEGURIDAD Y EMERGENCIAS (Art. 11 Res. 315/2013):</strong><t t-out="' '"/><span t-out="company.fuec_safety_recommendations"/>
+                                </div>
+                                <div t-if="company.fuec_emergency_lines" style="margin-top: 2px;">
+                                    <strong>LÍNEAS DE EMERGENCIA:</strong><t t-out="' '"/><span t-out="company.fuec_emergency_lines"/>
+                                </div>
+                            </div>
+
+                            <!-- 5.7 NOTA LEGAL LEY 527 DE 1999 -->
+                            <div t-attf-style="padding: 5px 8px; font-size: {{ m['legal_font'] }}; line-height: 1.25; text-align: left;">
+                                "La impresión en soporte caratular (papel) de este documento producido por medios electrónicos es cumplimiento de la ley 527 de 1999 que se encuentra en formato electrónico firmado digitalmente, cuya representación digital goza de autenticidad, integridad y no repudio. Para verificación comunicarse al <span t-out="cc['phone']"/>"
                             </div>
                         </div>
 

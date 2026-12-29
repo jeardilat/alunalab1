@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Bloque de Seguridad y Líneas de Emergencia en el Portal QR Público -->
+    <template id="portal_fuec_page_safety" inherit_id="fuec.portal_fuec_page">
+        <xpath expr="//div[hasclass('card-footer')]" position="before">
+            <div t-if="company.fuec_safety_recommendations or company.fuec_emergency_lines"
+                 class="px-4 pb-4">
+                <div class="alert alert-secondary border mb-0" role="alert">
+                    <div class="fw-bold text-dark mb-1">
+                        <i class="fa fa-shield me-1"/> Recomendaciones de Seguridad y Emergencias (Art. 11 Res. 315/2013)
+                    </div>
+                    <div t-if="company.fuec_safety_recommendations" class="small text-dark mb-1" style="white-space: pre-line;">
+                        <span t-out="company.fuec_safety_recommendations"/>
+                    </div>
+                    <div t-if="company.fuec_emergency_lines" class="small fw-bold text-danger mt-2">
+                        <i class="fa fa-phone me-1"/> <span t-out="company.fuec_emergency_lines"/>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- 2. Indicador de Copia Enviada al Propietario en el Formulario FUEC -->
+    <record id="view_fuec_fuec_form_owner_copy" model="ir.ui.view">
+        <field name="name">fuec.fuec.form.owner.copy</field>
+        <field name="model">fuec.fuec</field>
+        <field name="inherit_id" ref="fuec.view_fuec_fuec_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='route_notes']" position="inside">
+                <group string="Notificación al Propietario (Res. 6652/2019)" name="owner_copy_group">
+                    <group>
+                        <field name="owner_copy_sent" widget="boolean_toggle" readonly="1"/>
+                        <field name="owner_copy_email" invisible="not owner_copy_email"/>
+                    </group>
+                    <group>
+                        <field name="owner_copy_sent_date" invisible="not owner_copy_sent_date"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
