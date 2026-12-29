@@ -13,17 +13,21 @@
     </record>
 
     <!-- =================================================================== -->
-    <!-- 2. VENTANA EMERGENTE (WIZARD) PARA GENERAR RELEVO                   -->
+    <!-- 2. VENTANA EMERGENTE (WIZARD) PARA GENERAR RELEVO + PANEL EN VIVO   -->
     <!-- =================================================================== -->
     <record id="view_fuec_relevo_wizard_form" model="ir.ui.view">
         <field name="name">fuec.relevo.wizard.form</field>
         <field name="model">fuec.relevo.wizard</field>
         <field name="arch" type="xml">
             <form string="Generar FUEC de Relevo (Res. 6652 de 2019)">
+                <field name="compliance_state" invisible="1"/>
+                <field name="compliance_is_blocked" invisible="1"/>
+
                 <div class="alert alert-info mb-3" role="alert">
                     <strong>Relevo de Vehículo (Arts. 11 y 16 Res. 6652/2019):</strong>
-                    El FUEC original pasará a estado <strong>Relevado</strong>, se emitirá un nuevo FUEC para el vehículo de reemplazo
-                    y los PDFs quedarán guardados automáticamente en ambos registros.
+                    Al activar el relevo se validan vencimientos, fechas de documentos, mantenimiento, preoperacional
+                    y demás requisitos del vehículo de reemplazo. Si cumple todos los requisitos, el FUEC original
+                    pasará a estado <strong>Relevado</strong> y los PDFs se archivarán en el Chatter y en el clip.
                 </div>
 
                 <group>
@@ -41,6 +45,11 @@
                     </group>
                 </group>
 
+                <!-- Panel en vivo de vencimientos, documentos sin fecha y bloqueos del vehículo seleccionado -->
+                <div class="mb-3">
+                    <field name="compliance_summary_html" nolabel="1" readonly="1"/>
+                </div>
+
                 <group string="Motivo y Control Operativo">
                     <field name="relevo_reason_type"/>
                     <field name="roadside_location"
@@ -48,15 +57,28 @@
                            invisible="relevo_reason_type not in ('falla_mecanica', 'accidente')"/>
                     <field name="relevo_reason"
                            placeholder="Ej: Falla en alternador en vía; se despacha vehículo de reemplazo para continuar el servicio."/>
-                    <field name="create_corrective_order" widget="boolean_toggle"/>
+                    <field name="create_corrective_order"
+                           widget="boolean_toggle"
+                           invisible="not auto_activate"/>
                     <field name="auto_activate" widget="boolean_toggle"/>
                 </group>
 
                 <footer>
                     <button name="action_confirm_relevo"
-                            string="Generar FUEC de Relevo"
+                            string="Generar y Activar FUEC de Relevo"
                             type="object"
-                            class="btn-primary"/>
+                            class="btn-primary"
+                            invisible="not auto_activate or compliance_is_blocked"/>
+                    <button name="action_confirm_relevo"
+                            string="Relevo Bloqueado (Ver Motivos)"
+                            type="object"
+                            class="btn-danger"
+                            invisible="not auto_activate or not compliance_is_blocked"/>
+                    <button name="action_confirm_relevo"
+                            string="Guardar Borrador (Sin Relevar)"
+                            type="object"
+                            class="btn-secondary"
+                            invisible="auto_activate"/>
                     <button string="Cancelar" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>
@@ -116,22 +138,18 @@
                 <div class="alert alert-warning mb-3" role="alert" invisible="state != 'relevado'">
                     <strong>🔁 FUEC ORIGINAL RELEVADO:</strong>
                     El servicio de este extracto fue asumido por un vehículo de reemplazo.
-                    Consulta el nuevo FUEC y sus PDFs guardados en la pestaña <strong>Relevos y PDFs</strong> o usa el botón <strong>Imprimir Relevo + Original (PDF)</strong>.
+                    Consulta el detalle en la pestaña <strong>Relevos</strong> y los archivos PDF en el <strong>Chatter / ícono de adjuntos</strong>.
                 </div>
             </xpath>
 
             <xpath expr="//notebook" position="inside">
-                <page string="Relevos y PDFs" name="relevo_tab"
+                <page string="Relevos" name="relevo_tab"
                       invisible="not replaced_fuec_id and relevo_count == 0 and state != 'relevado'">
                     <div class="d-flex gap-2 mb-3 flex-wrap">
                         <button name="action_print_relevo_package"
                                 string="Imprimir Relevo + Original (PDF)"
                                 type="object"
                                 class="btn-primary btn-sm"/>
-                        <button name="action_save_relevo_pdfs_now"
-                                string="Actualizar PDFs Guardados"
-                                type="object"
-                                class="btn-secondary btn-sm"/>
                     </div>
 
                     <group invisible="not replaced_fuec_id">
@@ -156,9 +174,6 @@
                                    decoration-info="state == 'draft'"/>
                         </list>
                     </field>
-
-                    <separator string="PDFs Guardados en este Registro FUEC" class="mt-3"/>
-                    <field name="relevo_attachment_ids" widget="many2many_binary" nolabel="1" readonly="1"/>
                 </page>
             </xpath>
         </field>
