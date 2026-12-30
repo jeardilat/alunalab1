@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Tablero Unificado de Vencimientos',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'summary': 'Panel gráfico híbrido (XML nativo + Dona SVG OWL 3 + Panel lateral), reporte PDF ejecutivo y cron diario',
     'category': 'Operations/Fleet',
     'author': 'Tu Empresa',
