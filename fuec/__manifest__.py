@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión de FUEC',
-    'version': '20.0.1.2.0',
-    'summary': 'Módulo para la gestión, control, emisión PDF dinámico 1 hoja, Relevos, Seguridad y Copia al Propietario de FUEC',
+    'version': '20.0.1.3.0',
+    'summary': 'Módulo para la gestión, control, emisión PDF dinámico 1 hoja, Relevos, Seguridad, Segundo Conductor y Descansos',
     'category': 'Operations/Fleet',
     'author': 'Tu Empresa',
     'depends': [
@@ -28,6 +28,7 @@
         'views/fuec_views.xml',
         'views/fuec_relevo_views.xml',
         'views/fuec_compliance_views.xml',
+        'views/fuec_drivers_rest_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

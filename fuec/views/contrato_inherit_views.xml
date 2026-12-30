@@ -13,6 +13,12 @@
                     <field name="fuec_count" widget="statinfo" string="FUEC"/>
                 </button>
             </xpath>
+
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="estimated_route_hours"
+                       widget="float_time"
+                       placeholder="08:00"/>
+            </xpath>
         </field>
     </record>
 </odoo>

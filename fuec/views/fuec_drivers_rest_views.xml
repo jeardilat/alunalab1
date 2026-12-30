@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fuec_fuec_form_drivers_rest" model="ir.ui.view">
+        <field name="name">fuec.fuec.form.drivers.rest</field>
+        <field name="model">fuec.fuec</field>
+        <field name="inherit_id" ref="fuec.view_fuec_fuec_form"/>
+        <field name="arch" type="xml">
+            <!-- Campos técnicos de apoyo y alertas (solo visibles si el contrato supera el límite de horas) -->
+            <xpath expr="//div[@name='button_box']" position="after">
+                <field name="requires_second_driver" invisible="1"/>
+                <field name="rest_alert_state" invisible="1"/>
+
+                <!-- Banner cuando el contrato supera el límite de horas y falta Conductor 2 -->
+                <div class="alert alert-danger mb-3" role="alert"
+                     invisible="not requires_second_driver or driver_2_id">
+                    <strong>⛔ SEGUNDO CONDUCTOR OBLIGATORIO (Art. 6 Res. 315/2013):</strong>
+                    El contrato tiene una duración estimada de
+                    <strong><field name="estimated_route_hours" widget="float_time" readonly="1" class="d-inline"/> h</strong>.
+                    Debes asignar un <strong>Conductor 2</strong> vigente al vehículo antes de activar este FUEC.
+                </div>
+
+                <!-- Banner de alertas de descansos (solo visible cuando el contrato supera las horas configuradas) -->
+                <field name="rest_alert_html" nolabel="1" readonly="1"
+                       invisible="not requires_second_driver or rest_alert_state != 'warning'"/>
+            </xpath>
+
+            <!-- Pestaña Jornadas y Descansos: oculta completamente si el contrato NO supera el límite de horas -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Jornadas y Descansos" name="drivers_rest_tab"
+                      invisible="not requires_second_driver">
+                    <group>
+                        <group string="Parámetro del Contrato">
+                            <field name="estimated_route_hours" widget="float_time" readonly="1"/>
+                            <field name="requires_second_driver" readonly="1"/>
+                        </group>
+                        <group string="Conductores del Servicio">
+                            <field name="driver_1_id" readonly="1"/>
+                            <field name="driver_2_id" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <div class="mb-2" invisible="not requires_second_driver or rest_alert_state != 'ok'">
+                        <field name="rest_alert_html" nolabel="1" readonly="1"/>
+                    </div>
+
+                    <separator string="Registro de Turnos y Descansos del Servicio (Alertas Configurables en Ajustes → FUEC)"/>
+                    <field name="driver_rest_ids" nolabel="1" readonly="state in ('expired', 'cancelled')">
+                        <list string="Jornadas y Descansos" editable="bottom">
+                            <field name="driver_role"/>
+                            <field name="driver_id"/>
+                            <field name="shift_start"/>
+                            <field name="shift_end"/>
+                            <field name="driving_hours" widget="float_time"/>
+                            <field name="rest_start"/>
+                            <field name="rest_end"/>
+                            <field name="rest_hours" widget="float_time"/>
+                            <field name="notes" optional="show"/>
+                            <field name="alert_state" widget="badge"
+                                   decoration-success="alert_state == 'ok'"
+                                   decoration-warning="alert_state == 'warning'"/>
+                            <field name="alert_message" optional="show"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

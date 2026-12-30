@@ -10,9 +10,13 @@ DEFAULT_EMERGENCY_LINES = (
     'Emergencias Nacional: 123 | Policía de Carreteras: #767 | SuperTransporte: 01 8000 915 615'
 )
 
+# Parámetros iniciales de jornada y descanso por empresa (modificables en Ajustes -> FUEC)
+DEFAULT_MAX_SINGLE_DRIVER_HOURS = 8.0
+DEFAULT_MIN_DRIVER_REST_HOURS = 8.0
+
 
 class ResCompany(models.Model):
-    """Agrega imágenes institucionales (banner único o logos individuales), firma digital, seguridad y copia automática."""
+    """Agrega imágenes institucionales, firma digital, seguridad, copia automática y parámetros de jornada/descanso."""
     _inherit = 'res.company'
 
     fuec_gov_logos_banner = fields.Image(
@@ -58,4 +62,18 @@ class ResCompany(models.Model):
         string='Enviar Copia Automática al Propietario al Activar FUEC',
         default=True,
         help='Si está activo, al pulsar Activar en un FUEC se envía automáticamente copia PDF al correo del propietario del vehículo.',
+    )
+
+    # Control de Segundo Conductor (> 8 h) y Descansos (Art. 6 Res. 315/2013)
+    fuec_max_single_driver_hours = fields.Float(
+        string='Máximo de Horas con Un Solo Conductor',
+        default=DEFAULT_MAX_SINGLE_DRIVER_HOURS,
+        help='Si la duración estimada del contrato supera este límite (por defecto 8:00 h), '
+             'el FUEC y el FUEC de Relevo exigirán obligatoriamente Segundo Conductor asignado.',
+    )
+    fuec_min_driver_rest_hours = fields.Float(
+        string='Horas Mínimas de Descanso del Conductor (Alertas)',
+        default=DEFAULT_MIN_DRIVER_REST_HOURS,
+        help='Tiempo mínimo de descanso esperado para los conductores (por defecto 8:00 h). '
+             'Genera únicamente alertas visuales en el FUEC sin bloquear su emisión.',
     )

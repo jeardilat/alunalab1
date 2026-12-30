@@ -3,7 +3,7 @@ from odoo import fields, models
 
 
 class ResConfigSettings(models.TransientModel):
-    """Extiende los ajustes de Odoo 19 para gestionar Resolución FUEC, Banner de Logos, Seguridad y Copia al Propietario."""
+    """Extiende los ajustes de Odoo 19 para gestionar FUEC: Resolución, Logos, Seguridad, Propietario y Jornadas/Descansos."""
     _inherit = 'res.config.settings'
 
     fuec_resolution_number = fields.Char(
@@ -29,5 +29,15 @@ class ResConfigSettings(models.TransientModel):
     fuec_auto_send_owner_copy = fields.Boolean(
         related='company_id.fuec_auto_send_owner_copy',
         string='Enviar Copia Automática al Propietario al Activar',
+        readonly=False,
+    )
+    fuec_max_single_driver_hours = fields.Float(
+        related='company_id.fuec_max_single_driver_hours',
+        string='Máximo de Horas con Un Solo Conductor',
+        readonly=False,
+    )
+    fuec_min_driver_rest_hours = fields.Float(
+        related='company_id.fuec_min_driver_rest_hours',
+        string='Horas Mínimas de Descanso del Conductor',
         readonly=False,
     )

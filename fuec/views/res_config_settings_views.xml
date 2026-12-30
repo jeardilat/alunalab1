@@ -27,6 +27,19 @@
                         </setting>
                     </block>
 
+                    <block title="Jornadas, Segundo Conductor y Descansos (Art. 6 Res. 315/2013)" name="fuec_drivers_rest_setting_container">
+                        <setting id="fuec_max_single_driver_hours_setting"
+                                 string="Límite para Exigir Segundo Conductor (HH:MM)"
+                                 help="Si la duración estimada del contrato supera estas horas (inicialmente 08:00), el FUEC exigirá obligatoriamente Segundo Conductor asignado.">
+                            <field name="fuec_max_single_driver_hours" widget="float_time"/>
+                        </setting>
+                        <setting id="fuec_min_driver_rest_hours_setting"
+                                 string="Descanso Mínimo del Conductor (Solo Alertas · HH:MM)"
+                                 help="Horas mínimas recomendadas de descanso por empresa (inicialmente 08:00). Muestra alertas visuales en el FUEC si no se cumple, sin bloquear la emisión.">
+                            <field name="fuec_min_driver_rest_hours" widget="float_time"/>
+                        </setting>
+                    </block>
+
                     <block title="Seguridad a Ocupantes y Emergencias (PDF y Portal QR)" name="fuec_safety_setting_container">
                         <setting id="fuec_emergency_lines_setting"
                                  string="Líneas de Emergencia y Atención"

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión Operativa (Preoperacional)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'summary': 'Inspección preoperacional móvil con QR por placa, envío diario WhatsApp, cruce documental en vivo, bloqueo FUEC y alertas internas',
     'category': 'Operations/Fleet',
     'author': 'Tu Empresa',
