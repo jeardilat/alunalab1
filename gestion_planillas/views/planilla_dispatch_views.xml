@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vistas Odoo 19 (<list>, <form>, <search>) de la Bitácora de Envíos de Planilla -->
+    <record id="view_gestion_planilla_dispatch_log_list" model="ir.ui.view">
+        <field name="name">gestion.planilla.dispatch.log.list</field>
+        <field name="model">gestion.planilla.dispatch.log</field>
+        <field name="arch" type="xml">
+            <list string="Bitácora de Envíos de Planilla"
+                  create="0"
+                  decoration-success="wa_state == 'sent' or email_state == 'sent'"
+                  decoration-warning="wa_state == 'pending_manual' and email_state != 'sent'"
+                  decoration-danger="wa_state == 'failed' and email_state in ('failed', 'no_email', 'skipped')">
+                <field name="dispatch_date"/>
+                <field name="license_plate" class="fw-bold"/>
+                <field name="contrato_id" optional="show"/>
+                <field name="driver_id"/>
+                <field name="driver_role" optional="hide"/>
+                <field name="trigger_source" widget="badge"/>
+                <field name="phone_formatted" optional="show"/>
+                <field name="email_to" optional="show"/>
+                <field name="wa_state" widget="badge"
+                       decoration-success="wa_state == 'sent'"
+                       decoration-warning="wa_state == 'pending_manual'"
+                       decoration-danger="wa_state == 'failed'"/>
+                <field name="email_state" widget="badge"
+                       decoration-success="email_state == 'sent'"
+                       decoration-warning="email_state == 'no_email'"
+                       decoration-danger="email_state == 'failed'"/>
+                <button name="action_open_wa_web"
+                        string="WhatsApp Web"
+                        type="object"
+                        icon="fa-whatsapp"
+                        class="btn-sm btn-success"/>
+                <button name="action_retry_send"
+                        string="Reintentar"
+                        type="object"
+                        icon="fa-refresh"
+                        class="btn-sm btn-secondary"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gestion_planilla_dispatch_log_form" model="ir.ui.view">
+        <field name="name">gestion.planilla.dispatch.log.form</field>
+        <field name="model">gestion.planilla.dispatch.log</field>
+        <field name="arch" type="xml">
+            <form string="Detalle de Envío de Planilla" create="0" edit="0">
+                <header>
+                    <button name="action_open_wa_web"
+                            string="Abrir en WhatsApp Web"
+                            type="object"
+                            class="btn-success"
+                            icon="fa-whatsapp"/>
+                    <button name="action_retry_send"
+                            string="Reintentar Envío (API + Correo)"
+                            type="object"
+                            class="btn-primary"
+                            icon="fa-refresh"/>
+                    <field name="wa_state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Vehículo y Disparador">
+                            <field name="dispatch_date"/>
+                            <field name="expediente_id"/>
+                            <field name="contrato_id"/>
+                            <field name="preoperacional_id"/>
+                            <field name="trigger_source"/>
+                        </group>
+                        <group string="Destinatario y Canales">
+                            <field name="driver_id"/>
+                            <field name="driver_role"/>
+                            <field name="phone_formatted"/>
+                            <field name="email_to"/>
+                            <field name="email_state" widget="badge"/>
+                            <field name="portal_url" widget="CopyClipboardChar"/>
+                        </group>
+                    </group>
+                    <group string="Mensaje Enviado">
+                        <field name="message_body" nolabel="1"/>
+                    </group>
+                    <group string="Respuesta de Canales">
+                        <field name="api_response" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gestion_planilla_dispatch_log_search" model="ir.ui.view">
+        <field name="name">gestion.planilla.dispatch.log.search</field>
+        <field name="model">gestion.planilla.dispatch.log</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Envíos de Planilla">
+                <field name="license_plate"/>
+                <field name="driver_id"/>
+                <field name="contrato_id"/>
+                <filter string="WhatsApp Enviado" name="wa_sent" domain="[('wa_state', '=', 'sent')]"/>
+                <filter string="Correo Enviado" name="mail_sent" domain="[('email_state', '=', 'sent')]"/>
+                <filter string="Cola Manual WA" name="wa_pending" domain="[('wa_state', '=', 'pending_manual')]"/>
+                <filter string="Disparo Inmediato" name="src_inmediato" domain="[('trigger_source', '=', 'inmediato')]"/>
+                <filter string="Cron Respaldo" name="src_cron" domain="[('trigger_source', '=', 'cron_respaldo')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gestion_planilla_dispatch_log" model="ir.actions.act_window">
+        <field name="name">Bitácora Envíos Automáticos Planilla</field>
+        <field name="res_model">gestion.planilla.dispatch.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Hereda el formulario de gestión de vehículos para mostrar envío inmediato + bitácora en la pestaña Planillas -->
+    <record id="view_gestion_vehiculo_form_planilla_dispatch" model="ir.ui.view">
+        <field name="name">gestion.vehiculo.form.planilla.dispatch</field>
+        <field name="model">gestion.vehiculo</field>
+        <field name="inherit_id" ref="gestion_planillas.view_gestion_vehiculo_form_planillas"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_share_planilla_whatsapp']" position="after">
+                <button name="action_send_planilla_now"
+                        string="Enviar Ahora (WA API + Correo)"
+                        type="object"
+                        class="btn-primary btn-sm ms-1"
+                        icon="fa-paper-plane"/>
+                <button name="action_open_planilla_dispatch_logs"
+                        string="Bitácora Envíos"
+                        type="object"
+                        class="btn-secondary btn-sm ms-1"
+                        icon="fa-list"
+                        invisible="planilla_dispatch_count == 0"/>
+                <field name="planilla_dispatch_count" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -12,14 +12,15 @@
             <field name="active" eval="True"/>
         </record>
 
-        <!-- 2. Envío automático diario del enlace preoperacional por WhatsApp -->
+        <!-- 2. Envío automático diario del enlace preoperacional (05:00 AM Colombia = 10:00:00 UTC) -->
         <record id="ir_cron_send_daily_whatsapp_preoperacional" model="ir.cron">
-            <field name="name">Gestión Operativa: Envío diario de enlace preoperacional por WhatsApp</field>
+            <field name="name">Gestión Operativa: Envío diario de enlace preoperacional (05:00 AM)</field>
             <field name="model_id" ref="model_gestion_preoperacional_wa_config"/>
             <field name="state">code</field>
             <field name="code">model._cron_send_daily_preoperacional_links()</field>
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
+            <field name="nextcall">2026-12-31 10:00:00</field>
             <field name="active" eval="True"/>
         </record>
 

@@ -13,14 +13,21 @@
                     <field name="preoperacional_count" widget="statinfo" string="Preoperacionales"/>
                 </button>
             </xpath>
-            <xpath expr="//page[@name='drivers_notes_tab']" position="inside">
-                <group string="Enlace / QR para Preoperacional Móvil">
-                    <field name="preoperacional_qr_url" widget="CopyClipboardChar" readonly="1"/>
-                    <field name="last_preoperacional_state" widget="badge"
-                           decoration-success="last_preoperacional_state in ('apto', 'resuelto')"
-                           decoration-warning="last_preoperacional_state == 'con_novedad'"
-                           decoration-danger="last_preoperacional_state == 'no_apto'"
-                           invisible="not last_preoperacional_id"/>
+
+            <!-- Reemplaza el grupo de Adulto Acompañante por un bloque de 2 columnas con el Enlace Preoperacional al lado -->
+            <xpath expr="//page[@name='drivers_notes_tab']//group[field[@name='adulto_acompanante_id']]" position="replace">
+                <group name="companion_and_links_group">
+                    <group string="Adulto Acompañante (Opcional)" name="adulto_acompanante_group">
+                        <field name="adulto_acompanante_id" widget="many2one_avatar"/>
+                    </group>
+                    <group string="Enlace / QR para Preoperacional Móvil" name="preoperacional_link_group">
+                        <field name="preoperacional_qr_url" widget="CopyClipboardChar" readonly="1"/>
+                        <field name="last_preoperacional_state" widget="badge"
+                               decoration-success="last_preoperacional_state in ('apto', 'resuelto')"
+                               decoration-warning="last_preoperacional_state == 'con_novedad'"
+                               decoration-danger="last_preoperacional_state == 'no_apto'"
+                               invisible="not last_preoperacional_id"/>
+                    </group>
                 </group>
             </xpath>
         </field>
